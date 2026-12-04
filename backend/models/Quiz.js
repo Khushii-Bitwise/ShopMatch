@@ -6,6 +6,8 @@ const quizOptionSchema = new mongoose.Schema(
     label: { type: String, required: true, trim: true },
     value: { type: String, required: true, trim: true },
     tags: [{ type: String, trim: true }],
+    minPrice: { type: Number, default: null },
+    maxPrice: { type: Number, default: null },
     nextQuestionId: { type: String, default: null },
   },
   { _id: false }

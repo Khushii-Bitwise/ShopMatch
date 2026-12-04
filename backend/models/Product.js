@@ -11,6 +11,7 @@ const productSchema = new mongoose.Schema(
     vendor: { type: String, default: "" },
     tags: [{ type: String, trim: true }],
     imageUrl: { type: String, default: "" },
+    defaultVariantId: { type: String, default: "" },
     price: { type: Number, default: 0 },
     currency: { type: String, default: "USD" },
     // Structured attributes for #3 Product Match Score (e.g. { skinType: ["dry"], style: ["casual"] })

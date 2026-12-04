@@ -9,7 +9,7 @@ function createEmptyQuestion() {
     attributeKey: "",
     required: true,
     options: [
-      { id: createId("opt"), label: "", value: "", tags: [], nextQuestionId: "" },
+      { id: createId("opt"), label: "", value: "", tags: [], minPrice: "", maxPrice: "", nextQuestionId: "" },
     ],
   };
 }
@@ -47,7 +47,7 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
               ...q,
               options: [
                 ...q.options,
-                { id: createId("opt"), label: "", value: "", tags: [], nextQuestionId: "" },
+                { id: createId("opt"), label: "", value: "", tags: [], minPrice: "", maxPrice: "", nextQuestionId: "" },
               ],
             }
           : q
@@ -89,6 +89,8 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
           .map((o) => ({
             ...o,
             value: o.value.trim() || o.label.trim().toLowerCase().replace(/\s+/g, "-"),
+            minPrice: o.minPrice !== "" && o.minPrice !== null && o.minPrice !== undefined ? Number(o.minPrice) : null,
+            maxPrice: o.maxPrice !== "" && o.maxPrice !== null && o.maxPrice !== undefined ? Number(o.maxPrice) : null,
             nextQuestionId: o.nextQuestionId || null,
           })),
       }));
@@ -231,6 +233,27 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
                           ))}
                       </s-select>
                     </s-grid>
+
+                    {q.type === "budget_range" ? (
+                      <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+                        <s-text-field
+                          label="Min Price (optional)"
+                          autocomplete="off"
+                          value={opt.minPrice ?? ""}
+                          placeholder="e.g. 0"
+                          onInput={(e) => updateOption(qIndex, oIndex, "minPrice", e.currentTarget.value)}
+                          onChange={(e) => updateOption(qIndex, oIndex, "minPrice", e.currentTarget.value)}
+                        />
+                        <s-text-field
+                          label="Max Price (optional)"
+                          autocomplete="off"
+                          value={opt.maxPrice ?? ""}
+                          placeholder="e.g. 25"
+                          onInput={(e) => updateOption(qIndex, oIndex, "maxPrice", e.currentTarget.value)}
+                          onChange={(e) => updateOption(qIndex, oIndex, "maxPrice", e.currentTarget.value)}
+                        />
+                      </s-grid>
+                    ) : null}
 
                     {q.options.length > 1 ? (
                       <s-stack direction="inline" justifyContent="end">

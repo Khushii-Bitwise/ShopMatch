@@ -55,6 +55,7 @@ async function syncProducts(shopDomain, products = []) {
           vendor: item.vendor || "",
           tags: Array.isArray(item.tags) ? item.tags : [],
           imageUrl: item.imageUrl || "",
+          defaultVariantId: item.defaultVariantId || "",
           price: Number(item.price) || 0,
           currency: item.currency || "USD",
           status: item.status || "active",

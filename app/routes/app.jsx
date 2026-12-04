@@ -50,6 +50,7 @@ export const action = async ({ request }) => {
                 variants(first: 1) {
                   edges {
                     node {
+                      id
                       price
                     }
                   }
@@ -76,6 +77,7 @@ export const action = async ({ request }) => {
         tags: node.tags || [],
         status: (node.status || "ACTIVE").toLowerCase(),
         imageUrl: node.featuredImage?.url || "",
+        defaultVariantId: node.variants?.edges?.[0]?.node?.id || "",
         price: Number(node.variants?.edges?.[0]?.node?.price || 0),
       }));
 
