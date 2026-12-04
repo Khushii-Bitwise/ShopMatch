@@ -15,7 +15,7 @@ app.get("/health", (req, res) => {
 });
 
 async function startServer() {
-  const mongoUri = process.env.MONGO_URI;
+  const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
 
   if (mongoUri) {
     try {
@@ -26,7 +26,7 @@ async function startServer() {
       process.exit(1);
     }
   } else {
-    console.warn("MONGO_URI is not set; starting server without MongoDB connection.");
+    console.warn("MONGODB_URI is not set; starting server without MongoDB connection.");
   }
 
   app.listen(PORT, () => {
