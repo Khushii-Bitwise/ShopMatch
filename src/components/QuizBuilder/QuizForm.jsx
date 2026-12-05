@@ -24,6 +24,8 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
   const [questions, setQuestions] = useState(
     initialQuiz?.questions?.length ? initialQuiz.questions : [createEmptyQuestion()]
   );
+  const [confirmRemoveQuestionIdx, setConfirmRemoveQuestionIdx] = useState(null);
+  const [confirmRemoveOptionKey, setConfirmRemoveOptionKey] = useState(null);
 
   function addQuestion() {
     setQuestions((prev) => [...prev, createEmptyQuestion()]);
@@ -31,6 +33,8 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
 
   function removeQuestion(qIndex) {
     setQuestions((prev) => prev.filter((_, idx) => idx !== qIndex));
+    setConfirmRemoveQuestionIdx(null);
+    setConfirmRemoveOptionKey(null);
   }
 
   function updateQuestion(qIndex, field, value) {
@@ -75,6 +79,7 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
           : q
       )
     );
+    setConfirmRemoveOptionKey(null);
   }
 
   function handleSave() {
@@ -157,9 +162,25 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
               <s-stack direction="inline" justifyContent="space-between" alignItems="center">
                 <s-heading>Question {qIndex + 1}</s-heading>
                 {questions.length > 1 ? (
-                  <s-button tone="critical" onClick={() => removeQuestion(qIndex)}>
-                    Remove Question
-                  </s-button>
+                  confirmRemoveQuestionIdx === qIndex ? (
+                    <s-stack direction="inline" gap="small-100" alignItems="center">
+                      <s-text tone="critical">Remove Question {qIndex + 1}?</s-text>
+                      <s-button
+                        variant="primary"
+                        tone="critical"
+                        onClick={() => removeQuestion(qIndex)}
+                      >
+                        Yes, Remove
+                      </s-button>
+                      <s-button onClick={() => setConfirmRemoveQuestionIdx(null)}>
+                        Cancel
+                      </s-button>
+                    </s-stack>
+                  ) : (
+                    <s-button tone="critical" onClick={() => setConfirmRemoveQuestionIdx(qIndex)}>
+                      Remove Question
+                    </s-button>
+                  )
                 ) : null}
               </s-stack>
 
@@ -256,10 +277,29 @@ export default function QuizForm({ initialQuiz, onSave, onCancel, saving }) {
                     ) : null}
 
                     {q.options.length > 1 ? (
-                      <s-stack direction="inline" justifyContent="end">
-                        <s-button tone="critical" onClick={() => removeOption(qIndex, oIndex)}>
-                          Remove Option
-                        </s-button>
+                      <s-stack direction="inline" justifyContent="end" gap="small-100" alignItems="center">
+                        {confirmRemoveOptionKey === `${qIndex}-${oIndex}` ? (
+                          <>
+                            <s-text tone="critical">Remove Option {oIndex + 1}?</s-text>
+                            <s-button
+                              variant="primary"
+                              tone="critical"
+                              onClick={() => removeOption(qIndex, oIndex)}
+                            >
+                              Yes, Remove
+                            </s-button>
+                            <s-button onClick={() => setConfirmRemoveOptionKey(null)}>
+                              Cancel
+                            </s-button>
+                          </>
+                        ) : (
+                          <s-button
+                            tone="critical"
+                            onClick={() => setConfirmRemoveOptionKey(`${qIndex}-${oIndex}`)}
+                          >
+                            Remove Option
+                          </s-button>
+                        )}
                       </s-stack>
                     ) : null}
                   </s-stack>
