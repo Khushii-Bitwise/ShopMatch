@@ -38,6 +38,9 @@ export default function Dashboard({ api, onNavigate }) {
       <s-button slot="primary-action" variant="primary" onClick={() => onNavigate("/app/quizzes")}>
         Create Quiz
       </s-button>
+      <s-button slot="secondary-actions" onClick={() => onNavigate("/app/catalog")}>
+        Manage Catalog
+      </s-button>
       <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
       <SummaryCards {...stats} />
       <QuickActions

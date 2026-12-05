@@ -1,7 +1,9 @@
 const Quiz = require("../models/Quiz");
 
-async function listQuizzes(shopDomain) {
-  return Quiz.find({ shopDomain }).sort({ updatedAt: -1 }).lean();
+async function listQuizzes(shopDomain, { activeOnly = false } = {}) {
+  const filter = { shopDomain };
+  if (activeOnly) filter.isActive = true;
+  return Quiz.find(filter).sort({ updatedAt: -1 }).lean();
 }
 
 async function getQuizById(shopDomain, quizId) {

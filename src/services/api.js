@@ -50,5 +50,10 @@ export function createApiClient({ backendUrl, shop }) {
       request(`/quizzes/${id}`, {
         method: "DELETE",
       }),
+    matchProducts: (payload) =>
+      request("/match", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
   };
 }

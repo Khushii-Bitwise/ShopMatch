@@ -27,11 +27,13 @@ export default function ProductListTable({
         />
 
         {!products.length ? (
-          <s-paragraph>
-            {search.trim()
-              ? "No products match your search."
-              : 'No products synced yet. Click "Sync Products from Shopify" above to import your catalog.'}
-          </s-paragraph>
+          <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+            <s-paragraph>
+              {search.trim()
+                ? "No products match your search."
+                : 'No products synced yet. Click "Sync Products from Shopify" above to import your catalog.'}
+            </s-paragraph>
+          </s-box>
         ) : (
           <s-stack direction="block" gap="base">
             <s-table>
@@ -46,7 +48,16 @@ export default function ProductListTable({
                 {products.map((product) => (
                   <s-table-row key={product._id}>
                     <s-table-cell>
-                      <s-text fontWeight="semibold">{product.title}</s-text>
+                      <s-stack direction="inline" gap="small-100" alignItems="center">
+                        {product.imageUrl ? (
+                          <s-thumbnail
+                            src={product.imageUrl}
+                            alt={product.title}
+                            size="small-100"
+                          />
+                        ) : null}
+                        <s-text fontWeight="semibold">{product.title}</s-text>
+                      </s-stack>
                     </s-table-cell>
                     <s-table-cell>
                       {product.currency} {Number(product.price || 0).toFixed(2)}

@@ -17,6 +17,20 @@ export default function ProductTagModal({ product, onSave, onCancel, saving }) {
   return (
     <s-section heading={`Edit Matching Data: ${product.title}`}>
       <s-stack direction="block" gap="base">
+        <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+          <s-stack direction="inline" gap="base" alignItems="center">
+            {product.imageUrl ? (
+              <s-thumbnail src={product.imageUrl} alt={product.title} size="small" />
+            ) : null}
+            <s-stack direction="block" gap="small-100">
+              <s-text fontWeight="semibold">{product.title}</s-text>
+              <s-text tone="subdued">
+                {product.currency} {Number(product.price || 0).toFixed(2)}
+              </s-text>
+            </s-stack>
+          </s-stack>
+        </s-box>
+
         <s-text-field
           label="Product Tags (comma-separated, for Match Score)"
           autocomplete="off"

@@ -2,7 +2,8 @@ const quizService = require("../services/quizService");
 const { asyncHandler } = require("../utils/helpers");
 
 const getQuizzes = asyncHandler(async (req, res) => {
-  const quizzes = await quizService.listQuizzes(req.shopDomain);
+  const activeOnly = req.query.activeOnly === "true";
+  const quizzes = await quizService.listQuizzes(req.shopDomain, { activeOnly });
   res.json({ ok: true, count: quizzes.length, quizzes });
 });
 
