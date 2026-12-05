@@ -1,0 +1,40 @@
+<div
+  id="shopmatch-assistant-root"
+  data-shop="{{ shop.permanent_domain }}"
+  data-button-label="{{ block.settings.button_label | escape }}"
+  data-accent-color="{{ block.settings.accent_color }}"
+  data-position="{{ block.settings.position }}"
+></div>
+
+{% schema %}
+{
+  "name": "ShopMatch Assistant",
+  "target": "body",
+  "stylesheet": "shopmatch.css",
+  "javascript": "shopmatch.js",
+  "settings": [
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Floating Button Label",
+      "default": "Find Your Match"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Accent Color",
+      "default": "#111827"
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Button Position",
+      "options": [
+        { "value": "right", "label": "Bottom Right" },
+        { "value": "left", "label": "Bottom Left" }
+      ],
+      "default": "right"
+    }
+  ]
+}
+{% endschema %}
