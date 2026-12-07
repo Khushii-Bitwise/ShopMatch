@@ -1,11 +1,53 @@
-import { Outlet, useFetcher, useLoaderData, useRouteError } from "react-router";
+import { Outlet, useFetcher, useLoaderData, useRevalidator, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import ShopMatchApp from "../../src/App";
 
+async function checkThemeEmbedEnabled(admin) {
+  try {
+    const response = await admin.graphql(
+      `#graphql
+        query getMainThemeSettings {
+          themes(first: 1, roles: MAIN) {
+            nodes {
+              files(filenames: ["config/settings_data.json"], first: 1) {
+                nodes {
+                  body {
+                    ... on OnlineStoreThemeFileBodyText {
+                      content
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }`
+    );
+    const json = await response.json();
+    const rawContent = json?.data?.themes?.nodes?.[0]?.files?.nodes?.[0]?.body?.content;
+    if (!rawContent) return false;
+
+    const cleaned = rawContent.replace(/^\s*\/\*[\s\S]*?\*\//, "").trim();
+    const parsed = JSON.parse(cleaned);
+    const blocks = parsed?.current?.blocks || {};
+
+    return Object.values(blocks).some(
+      (block) =>
+        block &&
+        typeof block.type === "string" &&
+        (block.type.includes("/blocks/assistant/") &&
+          (block.type.includes("shop-match") || block.type.includes("shopmatch-assistant"))) &&
+        block.disabled === false
+    );
+  } catch (_err) {
+    return false;
+  }
+}
+
 export const loader = async ({ request }) => {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
+  const themeEmbedEnabled = await checkThemeEmbedEnabled(admin);
 
   return {
     // eslint-disable-next-line no-undef
@@ -13,6 +55,7 @@ export const loader = async ({ request }) => {
     shop: session.shop,
     // eslint-disable-next-line no-undef
     backendUrl: process.env.BACKEND_URL || "http://localhost:5000",
+    themeEmbedEnabled,
   };
 };
 
@@ -110,8 +153,9 @@ export const action = async ({ request }) => {
 };
 
 export default function App() {
-  const { apiKey, shop, backendUrl } = useLoaderData();
+  const { apiKey, shop, backendUrl, themeEmbedEnabled } = useLoaderData();
   const fetcher = useFetcher();
+  const revalidator = useRevalidator();
 
   function handleSyncFromShopify() {
     fetcher.submit(null, { method: "post", action: "/app" });
@@ -122,10 +166,14 @@ export default function App() {
       <s-app-nav>
         <s-link href="/app/catalog">Catalog &amp; Sync</s-link>
         <s-link href="/app/quizzes">Quiz Builder</s-link>
+        <s-link href="/app/preview">Assistant Preview</s-link>
       </s-app-nav>
       <ShopMatchApp
+        apiKey={apiKey}
         shop={shop}
         backendUrl={backendUrl}
+        themeEmbedEnabled={themeEmbedEnabled}
+        onRefreshThemeStatus={() => revalidator.revalidate()}
         onSyncFromShopify={handleSyncFromShopify}
         syncing={fetcher.state !== "idle"}
         syncResult={fetcher.data}

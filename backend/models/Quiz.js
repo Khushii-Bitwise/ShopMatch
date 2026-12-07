@@ -19,7 +19,7 @@ const quizQuestionSchema = new mongoose.Schema(
     text: { type: String, required: true, trim: true },
     type: {
       type: String,
-      enum: ["single_choice", "multi_choice", "budget_range", "compatibility_input"],
+      enum: ["single_choice", "multi_choice", "budget_range", "compatibility_input", "occasion_select"],
       default: "single_choice",
     },
     attributeKey: { type: String, default: "" },

@@ -9,11 +9,12 @@ function normalizeList(items) {
 }
 
 /**
- * Resolves tags, budget bounds, compatibility targets, and occasions
- * from either a saved Quiz + answers or direct filter parameters.
+ * Resolves question-level tag groups, direct tags, budget bounds,
+ * compatibility targets, and occasions from a saved Quiz + answers or direct filters.
  */
 async function resolveCriteria(shopDomain, payload = {}) {
-  const tagSet = new Set(normalizeList(payload.tags));
+  const directTags = normalizeList(payload.tags);
+  const tagGroups = [];
   let minPrice = payload.minPrice !== undefined && payload.minPrice !== null && payload.minPrice !== ""
     ? Number(payload.minPrice)
     : null;
@@ -52,6 +53,7 @@ async function resolveCriteria(shopDomain, payload = {}) {
 
         const selectedValues = Array.isArray(rawAnswer) ? rawAnswer : [rawAnswer];
         const selectedSet = new Set(selectedValues.map((v) => String(v).trim()));
+        const questionTags = new Set();
 
         for (const opt of question.options || []) {
           const isSelected =
@@ -62,7 +64,7 @@ async function resolveCriteria(shopDomain, payload = {}) {
           if (!isSelected) continue;
 
           for (const tag of normalizeList(opt.tags)) {
-            tagSet.add(tag);
+            questionTags.add(tag);
           }
 
           if (question.type === "budget_range") {
@@ -77,6 +79,14 @@ async function resolveCriteria(shopDomain, payload = {}) {
           if (question.type === "compatibility_input") {
             compatibilitySet.add(String(opt.value || opt.label).trim().toLowerCase());
           }
+
+          if (question.type === "occasion_select") {
+            occasionSet.add(String(opt.value || opt.label).trim().toLowerCase());
+          }
+        }
+
+        if (questionTags.size > 0) {
+          tagGroups.push(Array.from(questionTags));
         }
 
         // Support free-text compatibility input if answer isn't an option
@@ -94,7 +104,8 @@ async function resolveCriteria(shopDomain, payload = {}) {
 
   return {
     quizType,
-    tags: Array.from(tagSet),
+    tagGroups,
+    tags: directTags,
     minPrice: Number.isFinite(minPrice) ? minPrice : null,
     maxPrice: Number.isFinite(maxPrice) ? maxPrice : null,
     compatibleWith: Array.from(compatibilitySet),
@@ -111,17 +122,32 @@ function scoreProduct(product, criteria) {
   const productOccasions = new Set(normalizeList(product.occasions));
 
   const reasons = [];
+  const matchedTagList = new Set();
   let totalPoints = 0;
   let earnedPoints = 0;
 
-  // 1. Tag matching (#3 Product Match Score)
+  // 1a. Question-level OR tag matching (10 pts per answered question with tags)
+  if (criteria.tagGroups.length > 0) {
+    for (const group of criteria.tagGroups) {
+      totalPoints += 10;
+      const hits = group.filter((t) => productTags.has(t));
+      if (hits.length > 0) {
+        earnedPoints += 10;
+        hits.forEach((t) => matchedTagList.add(t));
+      }
+    }
+  }
+
+  // 1b. Direct tag array matching (when called directly without quizId)
   if (criteria.tags.length > 0) {
     totalPoints += criteria.tags.length * 10;
-    const matchedTags = criteria.tags.filter((t) => productTags.has(t));
-    earnedPoints += matchedTags.length * 10;
-    if (matchedTags.length > 0) {
-      reasons.push(`Matches: ${matchedTags.join(", ")}`);
-    }
+    const hits = criteria.tags.filter((t) => productTags.has(t));
+    earnedPoints += hits.length * 10;
+    hits.forEach((t) => matchedTagList.add(t));
+  }
+
+  if (matchedTagList.size > 0) {
+    reasons.push(`Matches: ${Array.from(matchedTagList).join(", ")}`);
   }
 
   // 2. Compatibility check (#8 Product Compatibility Checker)
@@ -184,8 +210,13 @@ async function findMatches(shopDomain, payload = {}) {
     scored = scored.filter((item) => item.isCompatible);
   }
 
-  // Exclude 0% matches whenever specific matching criteria (tags/compatibility/occasion) were requested
-  if (criteria.tags.length > 0 || criteria.compatibleWith.length > 0 || criteria.occasions.length > 0) {
+  // Exclude 0% matches whenever specific matching criteria were requested
+  if (
+    criteria.tagGroups.length > 0 ||
+    criteria.tags.length > 0 ||
+    criteria.compatibleWith.length > 0 ||
+    criteria.occasions.length > 0
+  ) {
     scored = scored.filter((item) => item.matchScore > 0);
   }
 

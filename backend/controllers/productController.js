@@ -16,6 +16,14 @@ const getProducts = asyncHandler(async (req, res) => {
   });
 });
 
+const getProduct = asyncHandler(async (req, res) => {
+  const product = await productService.getProductById(req.shopDomain, req.params.id);
+  if (!product) {
+    return res.status(404).json({ ok: false, error: "Product not found" });
+  }
+  return res.json({ ok: true, product });
+});
+
 const syncProducts = asyncHandler(async (req, res) => {
   const { products } = req.body;
   const result = await productService.syncProducts(req.shopDomain, products);
@@ -38,6 +46,7 @@ const updateProductMetadata = asyncHandler(async (req, res) => {
 
 module.exports = {
   getProducts,
+  getProduct,
   syncProducts,
   updateProductMetadata,
 };

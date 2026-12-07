@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import ProductSyncHeader from "../components/Catalog/ProductSyncHeader";
 import ProductListTable from "../components/Catalog/ProductListTable";
-import ProductTagModal from "../components/Catalog/ProductTagModal";
 import StatusBanner from "../components/Common/StatusBanner";
+import PageActionButtons from "../components/Common/PageActionButtons";
 
-export default function Catalog({ api, onSyncFromShopify, syncing, syncResult }) {
+export default function Catalog({ api, onNavigate, onSyncFromShopify, syncing, syncResult }) {
   const [products, setProducts] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [banner, setBanner] = useState({ tone: "info", message: "" });
 
   const loadProducts = useCallback(async () => {
+    setRefreshing(true);
     try {
       const res = await api.getProducts({ page, limit: 25, search });
       setProducts(res.products || []);
@@ -22,6 +22,8 @@ export default function Catalog({ api, onSyncFromShopify, syncing, syncResult })
       setTotalPages(res.totalPages || 1);
     } catch (err) {
       setBanner({ tone: "critical", message: err.message });
+    } finally {
+      setRefreshing(false);
     }
   }, [api, page, search]);
 
@@ -55,37 +57,24 @@ export default function Catalog({ api, onSyncFromShopify, syncing, syncResult })
     onSyncFromShopify();
   }
 
-  async function handleSaveMetadata(productId, payload) {
-    setSaving(true);
-    try {
-      await api.updateProductMetadata(productId, payload);
-      setBanner({ tone: "success", message: "Product tags and compatibility updated!" });
-      setEditingProduct(null);
-      await loadProducts();
-    } catch (err) {
-      setBanner({ tone: "critical", message: err.message });
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return (
     <s-page heading="Catalog &amp; Compatibility Setup">
+      <PageActionButtons
+        onNavigate={onNavigate}
+        onRefresh={loadProducts}
+        refreshing={refreshing}
+      />
       <StatusBanner
         tone={banner.tone}
         message={banner.message}
         onDismiss={() => setBanner({ tone: "info", message: "" })}
       />
+      <s-box>
+        <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
+          Back to Dashboard
+        </s-button>
+      </s-box>
       <ProductSyncHeader count={total} syncing={syncing} onSync={handleSync} />
-      {editingProduct ? (
-        <ProductTagModal
-          key={editingProduct._id}
-          product={editingProduct}
-          saving={saving}
-          onSave={handleSaveMetadata}
-          onCancel={() => setEditingProduct(null)}
-        />
-      ) : null}
       <ProductListTable
         products={products}
         page={page}
@@ -94,7 +83,7 @@ export default function Catalog({ api, onSyncFromShopify, syncing, syncResult })
         search={search}
         onSearchChange={handleSearchChange}
         onPageChange={setPage}
-        onEdit={setEditingProduct}
+        onEdit={(product) => onNavigate(`/app/catalog/${product._id}`)}
       />
     </s-page>
   );

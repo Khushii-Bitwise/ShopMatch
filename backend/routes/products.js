@@ -7,6 +7,7 @@ const router = express.Router();
 router.use(requireShop);
 
 router.get("/", productController.getProducts);
+router.get("/:id", productController.getProduct);
 router.post("/sync", productController.syncProducts);
 router.patch("/:id/metadata", productController.updateProductMetadata);
 

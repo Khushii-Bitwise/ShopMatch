@@ -1,16 +1,32 @@
 import { useState } from "react";
-import { formatCommaList, parseCommaList } from "../../utils/helpers";
+import { formatCommaList, parseCommaList, validateMetadataList } from "../../utils/helpers";
 
 export default function ProductTagModal({ product, onSave, onCancel, saving }) {
   const [tagsText, setTagsText] = useState(formatCommaList(product.tags));
   const [compatibleText, setCompatibleText] = useState(formatCommaList(product.compatibleWith));
   const [occasionsText, setOccasionsText] = useState(formatCommaList(product.occasions));
+  const [errors, setErrors] = useState({ tags: "", compatibleWith: "", occasions: "" });
 
   function handleSave() {
+    const tags = parseCommaList(tagsText);
+    const compatibleWith = parseCommaList(compatibleText);
+    const occasions = parseCommaList(occasionsText);
+
+    const nextErrors = {
+      tags: validateMetadataList(tags, "Product Tags"),
+      compatibleWith: validateMetadataList(compatibleWith, "Compatible With"),
+      occasions: validateMetadataList(occasions, "Gift Occasions"),
+    };
+
+    setErrors(nextErrors);
+    if (nextErrors.tags || nextErrors.compatibleWith || nextErrors.occasions) {
+      return;
+    }
+
     onSave(product._id, {
-      tags: parseCommaList(tagsText),
-      compatibleWith: parseCommaList(compatibleText),
-      occasions: parseCommaList(occasionsText),
+      tags,
+      compatibleWith,
+      occasions,
     });
   }
 
@@ -35,8 +51,12 @@ export default function ProductTagModal({ product, onSave, onCancel, saving }) {
           label="Product Tags (comma-separated, for Match Score)"
           autocomplete="off"
           value={tagsText}
+          error={errors.tags || undefined}
           placeholder="e.g. dry-skin, vitamin-c, daily-use"
-          onInput={(e) => setTagsText(e.currentTarget.value)}
+          onInput={(e) => {
+            setTagsText(e.currentTarget.value);
+            if (errors.tags) setErrors((prev) => ({ ...prev, tags: "" }));
+          }}
           onChange={(e) => setTagsText(e.currentTarget.value)}
         />
 
@@ -44,8 +64,12 @@ export default function ProductTagModal({ product, onSave, onCancel, saving }) {
           label="Compatible With (comma-separated, for Compatibility Checker)"
           autocomplete="off"
           value={compatibleText}
+          error={errors.compatibleWith || undefined}
           placeholder="e.g. iPhone 15, iPhone 16, USB-C"
-          onInput={(e) => setCompatibleText(e.currentTarget.value)}
+          onInput={(e) => {
+            setCompatibleText(e.currentTarget.value);
+            if (errors.compatibleWith) setErrors((prev) => ({ ...prev, compatibleWith: "" }));
+          }}
           onChange={(e) => setCompatibleText(e.currentTarget.value)}
         />
 
@@ -53,8 +77,12 @@ export default function ProductTagModal({ product, onSave, onCancel, saving }) {
           label="Gift Occasions (comma-separated, for Smart Gift Finder)"
           autocomplete="off"
           value={occasionsText}
+          error={errors.occasions || undefined}
           placeholder="e.g. birthday, anniversary, diwali"
-          onInput={(e) => setOccasionsText(e.currentTarget.value)}
+          onInput={(e) => {
+            setOccasionsText(e.currentTarget.value);
+            if (errors.occasions) setErrors((prev) => ({ ...prev, occasions: "" }));
+          }}
           onChange={(e) => setOccasionsText(e.currentTarget.value)}
         />
 

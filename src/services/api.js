@@ -1,8 +1,6 @@
-export function createApiClient({ backendUrl, shop }) {
-  const baseUrl = (backendUrl || "http://localhost:5000").replace(/\/$/, "");
-
+export function createApiClient({ shop } = {}) {
   async function request(path, options = {}) {
-    const response = await fetch(`${baseUrl}/api${path}`, {
+    const response = await fetch(`/app/api${path}`, {
       ...options,
       headers: {
         "Content-Type": "application/json",
@@ -29,6 +27,7 @@ export function createApiClient({ backendUrl, shop }) {
       }
       return request(`/products?${params.toString()}`);
     },
+    getProduct: (id) => request(`/products/${id}`),
     updateProductMetadata: (id, payload) =>
       request(`/products/${id}/metadata`, {
         method: "PATCH",

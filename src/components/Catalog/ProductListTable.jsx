@@ -38,7 +38,7 @@ export default function ProductListTable({
           <s-stack direction="block" gap="base">
             <s-table>
               <s-table-header-row>
-                <s-table-header>Product</s-table-header>
+                <s-table-header listSlot="primary">Product</s-table-header>
                 <s-table-header>Price</s-table-header>
                 <s-table-header>Tags</s-table-header>
                 <s-table-header>Compatible With</s-table-header>

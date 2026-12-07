@@ -26,9 +26,9 @@ export default function QuizBuilderGuide() {
 
         <s-box>
           <s-stack direction="block" gap="small-100">
-            <s-text fontWeight="semibold">3. Budget Questions</s-text>
+            <s-text fontWeight="semibold">3. Budget, Compatibility &amp; Gift Questions</s-text>
             <s-text tone="subdued">
-              Change Question Type to &quot;Budget Range (#5)&quot; to unlock Min Price and Max Price boxes on each option.
+              Use &quot;Budget Range (Price Filter)&quot; for Min/Max price, &quot;Compatibility Check&quot; for Compatible With, and &quot;Gift Occasion&quot; for Gift Occasions in Catalog &amp; Sync.
             </s-text>
           </s-stack>
         </s-box>

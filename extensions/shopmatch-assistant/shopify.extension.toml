@@ -1,7 +1,7 @@
 api_version = "2025-10"
 
 [[extensions]]
-name = "ShopMatch Assistant"
+name = "ShopMatch"
 handle = "shopmatch-assistant"
 uid = "5e0cec06-6e10-28de-be40-949ffb31829ab230befa"
 type = "theme"

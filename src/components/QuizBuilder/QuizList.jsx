@@ -1,3 +1,5 @@
+import { useIsMobile } from "../../hooks/useIsMobile";
+
 const QUIZ_TYPE_LABELS = {
   product_finder: "Product Finder",
   gift_finder: "Smart Gift Finder",
@@ -5,6 +7,7 @@ const QUIZ_TYPE_LABELS = {
 };
 
 export default function QuizList({ quizzes, onEdit, onPreview, onDelete, onCreateNew }) {
+  const isMobile = useIsMobile();
   return (
     <s-section heading="Your Quizzes">
       {!quizzes.length ? (
@@ -20,10 +23,48 @@ export default function QuizList({ quizzes, onEdit, onPreview, onDelete, onCreat
             </s-box>
           </s-stack>
         </s-box>
+      ) : isMobile ? (
+        <s-stack direction="block" gap="base">
+          {quizzes.map((quiz) => (
+            <s-box key={quiz._id} padding="base" borderWidth="base" borderRadius="base" background="subdued">
+              <s-stack direction="block" gap="small-100">
+                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-100">
+                  <s-text fontWeight="semibold">{quiz.title}</s-text>
+                  <s-badge tone={quiz.isActive ? "success" : "neutral"}>
+                    {quiz.isActive ? "Active" : "Draft"}
+                  </s-badge>
+                </s-stack>
+
+                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-100">
+                  <s-badge tone="info">
+                    {QUIZ_TYPE_LABELS[quiz.type] || quiz.type}
+                  </s-badge>
+                  <s-text tone="subdued">
+                    {(quiz.questions || []).length} {(quiz.questions || []).length === 1 ? "question" : "questions"}
+                  </s-text>
+                </s-stack>
+
+                <s-divider />
+
+                <s-stack direction="inline" gap="small-100">
+                  <s-button variant="secondary" onClick={() => onPreview(quiz)}>
+                    Preview
+                  </s-button>
+                  <s-button variant="secondary" onClick={() => onEdit(quiz)}>
+                    Edit
+                  </s-button>
+                  <s-button tone="critical" onClick={() => onDelete(quiz)}>
+                    Delete
+                  </s-button>
+                </s-stack>
+              </s-stack>
+            </s-box>
+          ))}
+        </s-stack>
       ) : (
         <s-table>
           <s-table-header-row>
-            <s-table-header>Title</s-table-header>
+            <s-table-header listSlot="primary">Title</s-table-header>
             <s-table-header>Type</s-table-header>
             <s-table-header>Questions</s-table-header>
             <s-table-header>Status</s-table-header>

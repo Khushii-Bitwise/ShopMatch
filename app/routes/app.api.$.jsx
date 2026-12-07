@@ -1,0 +1,42 @@
+import { authenticate } from "../shopify.server";
+
+function getBackendUrl() {
+  // eslint-disable-next-line no-undef
+  return (process.env.BACKEND_URL || "http://localhost:5000").replace(/\/$/, "");
+}
+
+async function forwardToBackend(request, params) {
+  const { session } = await authenticate.admin(request);
+  const url = new URL(request.url);
+  const subpath = params["*"] || "";
+  const targetUrl = `${getBackendUrl()}/api/${subpath}${url.search}`;
+
+  const headers = {
+    "x-shopify-shop-domain": session.shop,
+  };
+
+  const fetchOptions = {
+    method: request.method,
+    headers,
+  };
+
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    const bodyText = await request.text();
+    if (bodyText) {
+      headers["Content-Type"] = "application/json";
+      fetchOptions.body = bodyText;
+    }
+  }
+
+  const res = await fetch(targetUrl, fetchOptions);
+  const data = await res.json().catch(() => ({ ok: false, error: "Invalid backend response" }));
+  return Response.json(data, { status: res.status });
+}
+
+export const loader = async ({ request, params }) => {
+  return forwardToBackend(request, params);
+};
+
+export const action = async ({ request, params }) => {
+  return forwardToBackend(request, params);
+};

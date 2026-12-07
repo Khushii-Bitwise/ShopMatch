@@ -4,23 +4,56 @@ import QuizForm from "../components/QuizBuilder/QuizForm";
 import QuizPreview from "../components/QuizBuilder/QuizPreview";
 import QuizBuilderGuide from "../components/QuizBuilder/QuizBuilderGuide";
 import StatusBanner from "../components/Common/StatusBanner";
+import PageActionButtons from "../components/Common/PageActionButtons";
 
-export default function QuizBuilder({ api }) {
+function collectUniqueFieldValues(products, field) {
+  const seen = new Set();
+  const values = [];
+  for (const product of products || []) {
+    for (const raw of product?.[field] || []) {
+      const val = String(raw || "").trim();
+      if (!val) continue;
+      const key = val.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      values.push(val);
+    }
+  }
+  return values.sort((a, b) => a.localeCompare(b));
+}
+
+export default function QuizBuilder({ api, onNavigate }) {
   const [quizzes, setQuizzes] = useState([]);
+  const [catalogSuggestions, setCatalogSuggestions] = useState({
+    compatibleWith: [],
+    occasions: [],
+  });
   const [editingQuiz, setEditingQuiz] = useState(null);
   const [previewQuiz, setPreviewQuiz] = useState(null);
   const [deletingQuiz, setDeletingQuiz] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [banner, setBanner] = useState({ tone: "info", message: "" });
 
   const loadQuizzes = useCallback(async () => {
+    setRefreshing(true);
     try {
-      const res = await api.getQuizzes();
-      setQuizzes(res.quizzes || []);
+      const [quizRes, prodRes] = await Promise.all([
+        api.getQuizzes(),
+        api.getProducts({ page: 1, limit: 100 }).catch(() => ({ products: [] })),
+      ]);
+      setQuizzes(quizRes.quizzes || []);
+      const products = prodRes?.products || [];
+      setCatalogSuggestions({
+        compatibleWith: collectUniqueFieldValues(products, "compatibleWith"),
+        occasions: collectUniqueFieldValues(products, "occasions"),
+      });
     } catch (err) {
       setBanner({ tone: "critical", message: err.message });
+    } finally {
+      setRefreshing(false);
     }
   }, [api]);
 
@@ -78,6 +111,11 @@ export default function QuizBuilder({ api }) {
           Create Quiz
         </s-button>
       ) : null}
+      <PageActionButtons
+        onNavigate={onNavigate}
+        onRefresh={loadQuizzes}
+        refreshing={refreshing}
+      />
       <StatusBanner
         tone={banner.tone}
         message={banner.message}
@@ -86,9 +124,22 @@ export default function QuizBuilder({ api }) {
 
       {showForm ? (
         <>
+          <s-box>
+            <s-button
+              icon="arrow-left"
+              onClick={() => {
+                setShowForm(false);
+                setEditingQuiz(null);
+              }}
+            >
+              Back to Quizzes
+            </s-button>
+          </s-box>
           <QuizForm
             key={editingQuiz?._id || "new"}
             initialQuiz={editingQuiz}
+            catalogSuggestions={catalogSuggestions}
+            onOpenCatalog={onNavigate ? () => onNavigate("/app/catalog") : null}
             saving={saving}
             onSave={handleSave}
             onCancel={() => {
@@ -107,6 +158,13 @@ export default function QuizBuilder({ api }) {
         />
       ) : (
         <>
+          {onNavigate ? (
+            <s-box>
+              <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
+                Back to Dashboard
+              </s-button>
+            </s-box>
+          ) : null}
           {deletingQuiz ? (
             <s-section heading="Confirm Quiz Deletion">
               <s-stack direction="block" gap="base">
@@ -139,7 +197,11 @@ export default function QuizBuilder({ api }) {
             }}
             onPreview={(quiz) => {
               setDeletingQuiz(null);
-              setPreviewQuiz(quiz);
+              if (onNavigate) {
+                onNavigate(`/app/preview?quizId=${quiz._id}`);
+              } else {
+                setPreviewQuiz(quiz);
+              }
             }}
             onEdit={(quiz) => {
               setEditingQuiz(quiz);
