@@ -54,5 +54,20 @@ export function createApiClient({ shop } = {}) {
         method: "POST",
         body: JSON.stringify(payload),
       }),
+    getBundles: () => request("/bundles"),
+    createBundle: (payload) =>
+      request("/bundles", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    updateBundle: (id, payload) =>
+      request(`/bundles/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }),
+    deleteBundle: (id) =>
+      request(`/bundles/${id}`, {
+        method: "DELETE",
+      }),
   };
 }

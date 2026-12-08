@@ -7,7 +7,7 @@ const col=r.dataset.accentColor||"#111827";
 const pos=r.dataset.position==="left"?"left":"right";
 const inEd=Boolean(window.Shopify&&window.Shopify.designMode);
 const T={product_finder:"Product Finder",gift_finder:"Gift Finder",compatibility:"Compatibility"};
-const S={qz:[],open:0,q:null,i:0,h:[],a:{},ld:0,res:null,cmp:[],sc:0,err:""};
+const S={qz:[],ab:[],vb:0,open:0,q:null,i:0,h:[],a:{},ld:0,res:null,bn:[],cmp:[],sc:0,err:""};
 const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const vid=g=>{const m=String(g||"").match(/(\d+)$/);return m?Number(m[1]):null;};
 const $=id=>document.getElementById(id);
@@ -16,20 +16,25 @@ const actBtn=it=>vid(it.defaultVariantId)?`<button type="button" class="sm-btn-p
 
 async function loadQuizzes(){
   try{
-    const res=await fetch(`/apps/shopmatch/quizzes?shop=${encodeURIComponent(shop)}`);
-    const d=await res.json();
-    if(d.ok&&Array.isArray(d.quizzes)&&d.quizzes.length){S.qz=d.quizzes;mountBtn();return;}
+    const [qr,br]=await Promise.allSettled([
+      fetch(`/apps/shopmatch/quizzes?shop=${encodeURIComponent(shop)}`).then(r=>r.json()),
+      fetch(`/apps/shopmatch/bundles?shop=${encodeURIComponent(shop)}`).then(r=>r.json()),
+    ]);
+    if(qr.status==="fulfilled"&&qr.value?.ok&&Array.isArray(qr.value.quizzes))S.qz=qr.value.quizzes;
+    if(br.status==="fulfilled"&&br.value?.ok&&Array.isArray(br.value.bundles))S.ab=br.value.bundles;
+    if(S.qz.length||S.ab.length){mountBtn();return;}
   }catch(_){}
   if(inEd)mountBtn();
 }
 
 async function submitQuiz(ans){
-  S.ld=1;S.err="";S.cmp=[];S.sc=0;draw();
+  S.ld=1;S.err="";S.cmp=[];S.sc=0;S.bn=[];draw();
   try{
     const res=await fetch(`/apps/shopmatch/match?shop=${encodeURIComponent(shop)}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({quizId:S.q._id,answers:ans,limit:8})});
     const d=await res.json();
     if(!res.ok||d.ok===false)throw new Error(d.error||"Failed to load matches");
     S.res=d.matches||[];
+    S.bn=Array.isArray(d.bundles)?d.bundles:[];
   }catch(e){S.err=e.message||"Something went wrong";}
   finally{S.ld=0;draw();}
 }
@@ -44,9 +49,20 @@ async function addCart(gid,btn){
   }catch(_){btn.textContent="Try Again";btn.disabled=false;}
 }
 
-function start(q){S.q=q;S.i=0;S.h=[];S.a={};S.res=null;S.cmp=[];S.sc=0;S.err="";draw();}
-function choose(){S.q=null;S.i=0;S.h=[];S.a={};S.res=null;S.cmp=[];S.sc=0;S.err="";draw();}
-function open(){S.open=1;S.qz.length===1?start(S.qz[0]):choose();}
+async function addBundleCart(vidsCsv,btn){
+  const items=String(vidsCsv||"").split(",").map(vid).filter(Boolean).map(id=>({id,quantity:1}));
+  if(!items.length)return;
+  btn.disabled=true;btn.textContent="Adding Bundle...";
+  try{
+    const res=await fetch("/cart/add.js",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
+    if(!res.ok)throw 0;
+    btn.textContent="Bundle Added ✓";
+  }catch(_){btn.textContent="Try Again";btn.disabled=false;}
+}
+
+function start(q){S.vb=0;S.q=q;S.i=0;S.h=[];S.a={};S.res=null;S.bn=[];S.cmp=[];S.sc=0;S.err="";draw();}
+function choose(){S.vb=0;S.q=null;S.i=0;S.h=[];S.a={};S.res=null;S.bn=[];S.cmp=[];S.sc=0;S.err="";draw();}
+function open(){S.open=1;S.qz.length===1&&!S.ab.length?start(S.qz[0]):choose();}
 function close(){S.open=0;const b=$("sm-assistant-backdrop");if(b)b.remove();}
 
 function mountBtn(){
@@ -69,24 +85,45 @@ function cmpHtml(){
   }</tbody></table></div><div class="sm-footer-actions"><button type="button" class="sm-btn-secondary" id="sm-back-res">← Back to Results</button></div>`;
 }
 
+function bundleCardHtml(b){
+  const prods=b.products||[];
+  const thumbs=prods.slice(0,3).map((p,idx)=>`${idx>0?`<span class="sm-bundle-plus">+</span>`:""}${p.imageUrl?`<img class="sm-bundle-thumb" src="${esc(p.imageUrl)}" alt="${esc(p.title)}"/>`:`<span class="sm-bundle-thumb"></span>`}`).join("");
+  const vids=prods.map(p=>p.defaultVariantId).filter(Boolean).join(",");
+  const save=b.savings>0?`<span class="sm-badge sm-badge--high">Save ${esc(b.currency)} ${Number(b.savings).toFixed(2)}</span>`:"";
+  const mBadge=typeof b.matchScore==="number"?`<span class="sm-badge ${b.matchScore>=70?"sm-badge--high":"sm-badge--mid"}">${b.matchScore}% Match</span>`:"";
+  const orig=b.savings>0?`<s class="sm-bundle-orig">${esc(b.currency)} ${Number(b.originalPrice||0).toFixed(2)}</s> `:"";
+  const rsn=b.matchedReasons&&b.matchedReasons.length?`<div class="sm-reasons">${esc(b.matchedReasons.join(" • "))}</div>`:"";
+  const act=vids?`<button type="button" class="sm-btn-primary sm-atc-bundle" data-bv="${esc(vids)}" style="background:${col}">Add Bundle to Cart</button>`:"";
+  return `<div class="sm-bundle-card"><div class="sm-bundle-thumbs">${thumbs}</div><div class="sm-product-info"><div class="sm-product-title">${esc(b.title)}</div><div class="sm-reasons">${esc(prods.map(p=>p.title).join(" + "))}</div><div class="sm-product-meta"><span class="sm-badge sm-badge--bundle">Bundle</span>${save}${mBadge}<span>${orig}<strong>${esc(b.currency)} ${Number(b.bundlePrice||0).toFixed(2)}</strong></span></div>${rsn}</div>${act}</div>`;
+}
+
 function bodyHtml(){
   const btn=(id,txt,c="sm-btn-secondary",st="")=>`<button type="button" class="${c}" id="${id}"${st?` style="${st}"`:""}>${txt}</button>`;
-  if(!S.qz.length)return `<p class="sm-question">No active quizzes yet</p><p class="sm-step">Create and activate a quiz in ShopMatch Admin.</p>`;
-  if(!S.q)return `<p class="sm-step">Personalized Shopping</p><p class="sm-question">How can we help you today?</p><div class="sm-options">${S.qz.map((q,i)=>`<button type="button" class="sm-option-btn" data-qi="${i}"><span>${esc(q.title)}</span><span class="sm-badge sm-badge--type">${esc(T[q.type]||"Quiz")}</span></button>`).join("")}</div>`;
+  const tabs=S.ab.length?`<div class="sm-tabs"><button type="button" class="sm-tab${!S.vb?" sm-tab--active":""}" id="sm-tab-qz">Quizzes</button><button type="button" class="sm-tab${S.vb?" sm-tab--active":""}" id="sm-tab-vb">Value Bundles</button></div>`:"";
+  if(S.vb){
+    return `${tabs}<p class="sm-step">Value Bundles</p><p class="sm-question">Shop curated bundles &amp; save</p><div class="sm-results">${S.ab.map(bundleCardHtml).join("")}</div>`;
+  }
+  if(!S.qz.length&&!S.ab.length)return `<p class="sm-question">No active quizzes yet</p><p class="sm-step">Create and activate a quiz in ShopMatch Admin.</p>`;
+  if(!S.q){
+    const qOpts=S.qz.map((q,i)=>`<button type="button" class="sm-option-btn" data-qi="${i}"><span>${esc(q.title)}</span><span class="sm-badge sm-badge--type">${esc(T[q.type]||"Quiz")}</span></button>`).join("");
+    return `${tabs}<p class="sm-step">Personalized Shopping</p><p class="sm-question">How can we help you today?</p><div class="sm-options">${qOpts}</div>`;
+  }
   if(S.ld)return `<p class="sm-question">Finding your best matches...</p><p class="sm-step">Scoring products against your preferences &amp; budget</p>`;
-  const sw=S.qz.length>1?btn("sm-sw","Switch Quiz"):"";
+  const sw=S.qz.length>1||S.ab.length?btn("sm-sw","Switch Quiz"):"";
   if(S.err)return `<p class="sm-question">${esc(S.err)}</p><div class="sm-footer-actions">${btn("sm-rt","Try Again")}${sw}</div>`;
   if(S.res!==null){
     if(S.sc)return cmpHtml();
-    if(!S.res.length)return `<p class="sm-question">No exact matches found</p><p class="sm-step">Try different preferences or a wider budget.</p><div class="sm-footer-actions">${btn("sm-rt","Retake Quiz")}${sw}</div>`;
+    if(!S.res.length&&!S.bn.length)return `<p class="sm-question">No exact matches found</p><p class="sm-step">Try different preferences or a wider budget.</p><div class="sm-footer-actions">${btn("sm-rt","Retake Quiz")}${sw}</div>`;
     const cb=S.cmp.length>=2?btn("sm-oc",`Compare (${S.cmp.length})`,"sm-btn-primary",`background:${col}`):"";
-    return `<p class="sm-step">Top Recommendations (${S.res.length})</p><div class="sm-results">${S.res.map((it,idx)=>{
+    const prodSec=S.res.length?`<p class="sm-step">Top Recommendations (${S.res.length})</p><div class="sm-results">${S.res.map((it,idx)=>{
       const cls=it.matchScore>=70?"sm-badge--high":"sm-badge--mid",top=idx===0?" sm-product-card--top":"",tb=idx===0?`<span class="sm-badge sm-badge--top">Best Match</span>`:"";
       const img=it.imageUrl?`<img class="sm-product-img" src="${esc(it.imageUrl)}" alt="${esc(it.title)}"/>`:`<div class="sm-product-img"></div>`;
       const chk=S.cmp.includes(it._id)?" checked":"",dis=!S.cmp.includes(it._id)&&S.cmp.length>=3?" disabled":"";
       const box=S.res.length>=2?`<label class="sm-cmp-label"><input type="checkbox" class="sm-cmp-cb" data-id="${esc(it._id)}"${chk}${dis}/>Compare</label>`:"";
       return `<div class="sm-product-card${top}">${img}<div class="sm-product-info"><a class="sm-product-title" href="${pUrl(it)}">${esc(it.title)}</a><div class="sm-product-meta">${tb}<span class="sm-badge ${cls}">${it.matchScore}% Match</span><strong>${esc(it.currency)} ${Number(it.price||0).toFixed(2)}</strong></div><div class="sm-reasons">${esc((it.matchedReasons||[]).join(" • "))}</div>${box}</div>${actBtn(it)}</div>`;
-    }).join("")}</div><div class="sm-footer-actions"><div>${btn("sm-rt","Retake Quiz")} ${sw}</div>${cb}</div>`;
+    }).join("")}</div>`:"";
+    const bunSec=S.bn.length?`<p class="sm-step sm-section-gap">Recommended Bundles (${S.bn.length})</p><div class="sm-results">${S.bn.map(bundleCardHtml).join("")}</div>`:"";
+    return `${prodSec}${bunSec}<div class="sm-footer-actions"><div>${btn("sm-rt","Retake Quiz")} ${sw}</div>${cb}</div>`;
   }
   const qs=S.q.questions||[],q=qs[S.i];
   if(!q)return `<p class="sm-step">This quiz has no questions yet.</p><div class="sm-footer-actions">${sw}</div>`;
@@ -125,7 +162,7 @@ function draw(keepScroll){
   if(bodyEl)bodyEl.innerHTML=bodyHtml();
   if(bodyEl)bodyEl.scrollTop=prevScroll;
   const on=(sel,fn)=>{const el=bd.querySelector(sel);if(el)el.onclick=fn;};
-  on("#sm-sw",choose);on("#sm-rt",()=>start(S.q));on("#sm-oc",()=>{S.sc=1;draw();});on("#sm-back-res",()=>{S.sc=0;draw();});
+  on("#sm-sw",choose);on("#sm-tab-qz",()=>{S.vb=0;draw();});on("#sm-tab-vb",()=>{S.vb=1;draw();});on("#sm-rt",()=>start(S.q));on("#sm-oc",()=>{S.sc=1;draw();});on("#sm-back-res",()=>{S.sc=0;draw();});
   on("#sm-bk",()=>{if(S.h.length){S.i=S.h.pop();draw();}});
   on("#sm-cnext",()=>{const v=($("sm-cin")?.value||"").trim();if(!v)return;const qs=S.q.questions||[];S.a={...S.a,[qs[S.i].id]:v};S.i+1<qs.length?(S.h.push(S.i),S.i++,draw()):submitQuiz(S.a);});
   on("#sm-mnext",()=>{
@@ -150,6 +187,7 @@ function draw(keepScroll){
   });
   bd.querySelectorAll(".sm-cmp-cb").forEach(cb=>cb.onchange=()=>{const id=cb.dataset.id;S.cmp=cb.checked?(S.cmp.includes(id)||S.cmp.length>=3?S.cmp:[...S.cmp,id]):S.cmp.filter(x=>x!==id);draw(true);});
   bd.querySelectorAll(".sm-atc").forEach(b=>b.onclick=()=>addCart(b.dataset.v,b));
+  bd.querySelectorAll(".sm-atc-bundle").forEach(b=>b.onclick=()=>addBundleCart(b.dataset.bv,b));
 }
 
 loadQuizzes();

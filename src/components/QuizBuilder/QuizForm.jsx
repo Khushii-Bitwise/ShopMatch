@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createId, formatCommaList, parseCommaList } from "../../utils/helpers";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
@@ -140,6 +140,8 @@ export default function QuizForm({
   onOpenCatalog = null,
   onSave,
   onCancel,
+  onDirtyChange,
+  onRegisterSave,
   saving,
 }) {
   const isMobile = useIsMobile();
@@ -158,6 +160,20 @@ export default function QuizForm({
   );
   const [confirmRemoveQuestionIdx, setConfirmRemoveQuestionIdx] = useState(null);
   const [confirmRemoveOptionKey, setConfirmRemoveOptionKey] = useState(null);
+  const [initialSnapshot] = useState(() =>
+    JSON.stringify({
+      title,
+      description,
+      type,
+      isActive,
+      questions,
+    })
+  );
+  const isDirty = JSON.stringify({ title, description, type, isActive, questions }) !== initialSnapshot;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   function handleQuizTypeChange(newType) {
     setType(newType);
@@ -278,7 +294,7 @@ export default function QuizForm({
   const hasValidQuestion = questions.some((q) => String(q.text || "").trim().length > 0);
 
   function handleSave() {
-    if (!title.trim() || !type || !hasValidQuestion) return;
+    if (!title.trim() || !type || !hasValidQuestion) return false;
 
     const cleanedQuestions = questions
       .filter((q) => q.text.trim())
@@ -298,7 +314,7 @@ export default function QuizForm({
           })),
       }));
 
-    onSave({
+    return onSave({
       title: title.trim(),
       description: description.trim(),
       type,
@@ -307,9 +323,25 @@ export default function QuizForm({
     });
   }
 
+  useEffect(() => {
+    onRegisterSave?.(() => handleSave());
+  });
+
   return (
     <s-section heading={isEditing ? `Edit Quiz: ${initialQuiz.title}` : "Create New Quiz"}>
       <s-stack direction="block" gap="large">
+        {isEditing || step === 2 ? (
+          <s-stack direction="inline" justifyContent="end" gap="small-100">
+            <s-button onClick={onCancel}>Cancel</s-button>
+            <s-button
+              variant="primary"
+              disabled={saving || !title.trim() || !type || !hasValidQuestion}
+              onClick={handleSave}
+            >
+              {saving ? "Saving..." : "Save Quiz"}
+            </s-button>
+          </s-stack>
+        ) : null}
         {isEditing || step === 1 ? (
           <>
             <s-grid gridTemplateColumns={isMobile ? "1fr" : "2fr 1fr"} gap="base">

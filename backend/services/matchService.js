@@ -1,5 +1,6 @@
 const Product = require("../models/Product");
 const Quiz = require("../models/Quiz");
+const bundleService = require("./bundleService");
 
 function normalizeList(items) {
   if (!Array.isArray(items)) return [];
@@ -225,11 +226,70 @@ async function findMatches(shopDomain, payload = {}) {
     return (a.product.price || 0) - (b.product.price || 0);
   });
 
+  const activeBundles = await bundleService.listBundles(shopDomain, { activeOnly: true });
+  const hasSpecificCriteria =
+    criteria.tagGroups.length > 0 ||
+    criteria.tags.length > 0 ||
+    criteria.compatibleWith.length > 0 ||
+    criteria.occasions.length > 0;
+
+  let scoredBundles = activeBundles
+    .filter((b) => (b.products || []).length >= 2)
+    .filter((b) => {
+      if (criteria.minPrice !== null && b.bundlePrice < criteria.minPrice) return false;
+      if (criteria.maxPrice !== null && b.bundlePrice > criteria.maxPrice) return false;
+      return true;
+    })
+    .map((b) => {
+      const combinedProduct = {
+        tags: [
+          ...(b.tags || []),
+          ...(b.products || []).flatMap((p) => [
+            ...(p.tags || []),
+            ...(p.productType ? [p.productType] : []),
+          ]),
+        ],
+        compatibleWith: [
+          ...(b.compatibleWith || []),
+          ...(b.products || []).flatMap((p) => p.compatibleWith || []),
+        ],
+        occasions: [
+          ...(b.occasions || []),
+          ...(b.products || []).flatMap((p) => p.occasions || []),
+        ],
+      };
+      const result = scoreProduct(combinedProduct, criteria);
+      return {
+        bundle: b,
+        matchScore: result.matchScore,
+        isCompatible: result.isCompatible,
+        matchedReasons: result.matchedReasons,
+      };
+    });
+
+  if (criteria.compatibleWith.length > 0 && criteria.quizType === "compatibility") {
+    scoredBundles = scoredBundles.filter((item) => item.isCompatible);
+  }
+  if (hasSpecificCriteria) {
+    scoredBundles = scoredBundles.filter((item) => item.matchScore > 0);
+  }
+
+  scoredBundles.sort((a, b) => {
+    if (b.matchScore !== a.matchScore) return b.matchScore - a.matchScore;
+    return (a.bundle.bundlePrice || 0) - (b.bundle.bundlePrice || 0);
+  });
+
   return {
     criteria,
     totalCandidates: candidates.length,
     matches: scored.slice(0, limit).map((item) => ({
       ...item.product,
+      matchScore: item.matchScore,
+      isCompatible: item.isCompatible,
+      matchedReasons: item.matchedReasons,
+    })),
+    bundles: scoredBundles.slice(0, 4).map((item) => ({
+      ...item.bundle,
       matchScore: item.matchScore,
       isCompatible: item.isCompatible,
       matchedReasons: item.matchedReasons,

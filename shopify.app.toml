@@ -7,7 +7,7 @@ name = "shop-match"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_themes"
+scopes = "write_products,write_metaobjects,write_metaobject_definitions,write_app_proxy,read_themes,write_discounts"
 
 [product.metafields.app.demo_info]
 type = "single_line_text_field"

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import QuizList from "../components/QuizBuilder/QuizList";
 import QuizForm from "../components/QuizBuilder/QuizForm";
 import QuizPreview from "../components/QuizBuilder/QuizPreview";
 import QuizBuilderGuide from "../components/QuizBuilder/QuizBuilderGuide";
 import StatusBanner from "../components/Common/StatusBanner";
 import PageActionButtons from "../components/Common/PageActionButtons";
+import UnsavedChangesBanner from "../components/Common/UnsavedChangesBanner";
+import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 
 function collectUniqueFieldValues(products, field) {
   const seen = new Set();
@@ -32,10 +34,22 @@ export default function QuizBuilder({ api, onNavigate }) {
   const [previewQuiz, setPreviewQuiz] = useState(null);
   const [deletingQuiz, setDeletingQuiz] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [banner, setBanner] = useState({ tone: "info", message: "" });
+  const saveRef = useRef(null);
+  const { pendingLeave, requestLeave, clearPendingLeave, confirmDiscard } = useUnsavedChanges(
+    showForm && isDirty
+  );
+
+  const guardedNavigate = useCallback(
+    (path) => {
+      if (onNavigate) requestLeave(() => onNavigate(path));
+    },
+    [onNavigate, requestLeave]
+  );
 
   const loadQuizzes = useCallback(async () => {
     setRefreshing(true);
@@ -73,9 +87,13 @@ export default function QuizBuilder({ api, onNavigate }) {
       }
       setShowForm(false);
       setEditingQuiz(null);
+      setIsDirty(false);
+      clearPendingLeave();
       await loadQuizzes();
+      return true;
     } catch (err) {
       setBanner({ tone: "critical", message: err.message });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -112,7 +130,7 @@ export default function QuizBuilder({ api, onNavigate }) {
         </s-button>
       ) : null}
       <PageActionButtons
-        onNavigate={onNavigate}
+        onNavigate={guardedNavigate}
         onRefresh={loadQuizzes}
         refreshing={refreshing}
       />
@@ -121,16 +139,32 @@ export default function QuizBuilder({ api, onNavigate }) {
         message={banner.message}
         onDismiss={() => setBanner({ tone: "info", message: "" })}
       />
+      <UnsavedChangesBanner
+        visible={Boolean(pendingLeave)}
+        saving={saving}
+        onSaveAndLeave={async () => {
+          const ok = await saveRef.current?.();
+          if (ok) confirmDiscard();
+        }}
+        onDiscard={() => {
+          setIsDirty(false);
+          confirmDiscard();
+        }}
+        onKeepEditing={clearPendingLeave}
+      />
 
       {showForm ? (
         <>
           <s-box>
             <s-button
               icon="arrow-left"
-              onClick={() => {
-                setShowForm(false);
-                setEditingQuiz(null);
-              }}
+              onClick={() =>
+                requestLeave(() => {
+                  setShowForm(false);
+                  setEditingQuiz(null);
+                  setIsDirty(false);
+                })
+              }
             >
               Back to Quizzes
             </s-button>
@@ -139,13 +173,20 @@ export default function QuizBuilder({ api, onNavigate }) {
             key={editingQuiz?._id || "new"}
             initialQuiz={editingQuiz}
             catalogSuggestions={catalogSuggestions}
-            onOpenCatalog={onNavigate ? () => onNavigate("/app/catalog") : null}
+            onOpenCatalog={onNavigate ? () => guardedNavigate("/app/catalog") : null}
             saving={saving}
             onSave={handleSave}
-            onCancel={() => {
-              setShowForm(false);
-              setEditingQuiz(null);
+            onDirtyChange={setIsDirty}
+            onRegisterSave={(fn) => {
+              saveRef.current = fn;
             }}
+            onCancel={() =>
+              requestLeave(() => {
+                setShowForm(false);
+                setEditingQuiz(null);
+                setIsDirty(false);
+              })
+            }
           />
           <QuizBuilderGuide />
         </>

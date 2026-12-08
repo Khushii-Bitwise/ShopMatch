@@ -1,11 +1,35 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { formatCommaList, parseCommaList, validateMetadataList } from "../../utils/helpers";
 
-export default function ProductTagModal({ product, onSave, onCancel, saving }) {
+export default function ProductTagModal({
+  product,
+  onSave,
+  onCancel,
+  saving,
+  onDirtyChange,
+  onRegisterSave,
+}) {
   const [tagsText, setTagsText] = useState(formatCommaList(product.tags));
   const [compatibleText, setCompatibleText] = useState(formatCommaList(product.compatibleWith));
   const [occasionsText, setOccasionsText] = useState(formatCommaList(product.occasions));
   const [errors, setErrors] = useState({ tags: "", compatibleWith: "", occasions: "" });
+
+  const initialSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        tagsText: formatCommaList(product.tags),
+        compatibleText: formatCommaList(product.compatibleWith),
+        occasionsText: formatCommaList(product.occasions),
+      }),
+    [product]
+  );
+
+  const isDirty =
+    JSON.stringify({ tagsText, compatibleText, occasionsText }) !== initialSnapshot;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   function handleSave() {
     const tags = parseCommaList(tagsText);
@@ -20,19 +44,29 @@ export default function ProductTagModal({ product, onSave, onCancel, saving }) {
 
     setErrors(nextErrors);
     if (nextErrors.tags || nextErrors.compatibleWith || nextErrors.occasions) {
-      return;
+      return false;
     }
 
-    onSave(product._id, {
+    return onSave(product._id, {
       tags,
       compatibleWith,
       occasions,
     });
   }
 
+  useEffect(() => {
+    onRegisterSave?.(() => handleSave());
+  });
+
   return (
     <s-section heading={`Edit Matching Data: ${product.title}`}>
       <s-stack direction="block" gap="base">
+        <s-stack direction="inline" justifyContent="end" gap="small-100">
+          <s-button onClick={onCancel}>Cancel</s-button>
+          <s-button variant="primary" disabled={saving} onClick={handleSave}>
+            {saving ? "Saving..." : "Save Metadata"}
+          </s-button>
+        </s-stack>
         <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
           <s-stack direction="inline" gap="base" alignItems="center">
             {product.imageUrl ? (

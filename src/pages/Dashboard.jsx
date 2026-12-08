@@ -13,8 +13,15 @@ export default function Dashboard({
   themeEmbedEnabled,
   onRefreshThemeStatus,
 }) {
-  const [stats, setStats] = useState({ productCount: 0, quizCount: 0, activeQuizCount: 0 });
+  const [stats, setStats] = useState({
+    productCount: 0,
+    quizCount: 0,
+    activeQuizCount: 0,
+    bundleCount: 0,
+    activeBundleCount: 0,
+  });
   const [quizzes, setQuizzes] = useState([]);
+  const [bundles, setBundles] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
@@ -24,13 +31,21 @@ export default function Dashboard({
       if (onRefreshThemeStatus) {
         onRefreshThemeStatus();
       }
-      const [prodRes, quizRes] = await Promise.all([api.getProducts(), api.getQuizzes()]);
+      const [prodRes, quizRes, bundleRes] = await Promise.all([
+        api.getProducts(),
+        api.getQuizzes(),
+        api.getBundles().catch(() => ({ bundles: [] })),
+      ]);
       const quizList = quizRes.quizzes || [];
+      const bundleList = bundleRes.bundles || [];
       setQuizzes(quizList);
+      setBundles(bundleList);
       setStats({
         productCount: prodRes.total ?? prodRes.count ?? 0,
         quizCount: quizList.length,
         activeQuizCount: quizList.filter((q) => q.isActive).length,
+        bundleCount: bundleList.length,
+        activeBundleCount: bundleList.filter((b) => b.isActive).length,
       });
     } catch (err) {
       setError(err.message);
@@ -55,6 +70,13 @@ export default function Dashboard({
       </s-button>
       <s-button
         slot="secondary-actions"
+        icon="package"
+        onClick={() => onNavigate("/app/bundles")}
+      >
+        Bundles
+      </s-button>
+      <s-button
+        slot="secondary-actions"
         icon="product"
         onClick={() => onNavigate("/app/catalog")}
       >
@@ -66,7 +88,8 @@ export default function Dashboard({
         refreshing={refreshing}
       />
       <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
-      <SummaryCards {...stats} />
+
+      <SummaryCards {...stats} themeEmbedEnabled={themeEmbedEnabled} />
       <QuickActions
         productCount={stats.productCount}
         quizCount={stats.quizCount}
@@ -74,8 +97,12 @@ export default function Dashboard({
         themeEmbedUrl={themeEmbedUrl}
         onNavigate={onNavigate}
       />
-      <RecentQuizzes quizzes={quizzes} onNavigate={onNavigate} />
-      <ModuleOverview quizzes={quizzes} onNavigate={onNavigate} />
+      <RecentQuizzes quizzes={quizzes} bundles={bundles} onNavigate={onNavigate} />
+      <ModuleOverview
+        quizzes={quizzes}
+        themeEmbedUrl={themeEmbedUrl}
+        onNavigate={onNavigate}
+      />
     </s-page>
   );
 }

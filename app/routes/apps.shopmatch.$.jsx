@@ -23,6 +23,14 @@ export const loader = async ({ request, params }) => {
     return Response.json(data, { status: res.status });
   }
 
+  if (subpath === "bundles") {
+    const res = await fetch(`${getBackendUrl()}/api/bundles?activeOnly=true`, {
+      headers: { "x-shopify-shop-domain": shop },
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: "Invalid backend response" }));
+    return Response.json(data, { status: res.status });
+  }
+
   return Response.json({ ok: false, error: "Unknown proxy endpoint" }, { status: 404 });
 };
 

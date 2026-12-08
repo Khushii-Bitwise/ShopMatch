@@ -1,15 +1,29 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
 import ProductTagModal from "../components/Catalog/ProductTagModal";
 import StatusBanner from "../components/Common/StatusBanner";
 import PageActionButtons from "../components/Common/PageActionButtons";
+import UnsavedChangesBanner from "../components/Common/UnsavedChangesBanner";
+import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 
 export default function ProductEdit({ api, onNavigate }) {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [banner, setBanner] = useState({ tone: "info", message: "" });
+  const saveRef = useRef(null);
+  const { pendingLeave, requestLeave, clearPendingLeave, confirmDiscard } = useUnsavedChanges(
+    Boolean(product) && isDirty
+  );
+
+  const guardedNavigate = useCallback(
+    (path) => {
+      if (onNavigate) requestLeave(() => onNavigate(path));
+    },
+    [onNavigate, requestLeave]
+  );
 
   const loadProduct = useCallback(async () => {
     if (!id) return;
@@ -33,9 +47,13 @@ export default function ProductEdit({ api, onNavigate }) {
     try {
       const res = await api.updateProductMetadata(productId, payload);
       setProduct(res.product || product);
+      setIsDirty(false);
+      clearPendingLeave();
       setBanner({ tone: "success", message: "Product tags and compatibility saved!" });
+      return true;
     } catch (err) {
       setBanner({ tone: "critical", message: err.message });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -44,7 +62,7 @@ export default function ProductEdit({ api, onNavigate }) {
   return (
     <s-page heading={product ? product.title : "Edit Product Matching Data"}>
       <PageActionButtons
-        onNavigate={onNavigate}
+        onNavigate={guardedNavigate}
         onRefresh={loadProduct}
         refreshing={loading}
       />
@@ -53,10 +71,23 @@ export default function ProductEdit({ api, onNavigate }) {
         message={banner.message}
         onDismiss={() => setBanner({ tone: "info", message: "" })}
       />
+      <UnsavedChangesBanner
+        visible={Boolean(pendingLeave)}
+        saving={saving}
+        onSaveAndLeave={async () => {
+          const ok = await saveRef.current?.();
+          if (ok) confirmDiscard();
+        }}
+        onDiscard={() => {
+          setIsDirty(false);
+          confirmDiscard();
+        }}
+        onKeepEditing={clearPendingLeave}
+      />
       <s-box>
         <s-button
           icon="arrow-left"
-          onClick={() => onNavigate("/app/catalog")}
+          onClick={() => guardedNavigate("/app/catalog")}
         >
           Back to Catalog
         </s-button>
@@ -90,7 +121,11 @@ export default function ProductEdit({ api, onNavigate }) {
             product={product}
             saving={saving}
             onSave={handleSaveMetadata}
-            onCancel={() => onNavigate("/app/catalog")}
+            onDirtyChange={setIsDirty}
+            onRegisterSave={(fn) => {
+              saveRef.current = fn;
+            }}
+            onCancel={() => guardedNavigate("/app/catalog")}
           />
 
           <s-section slot="aside" heading="Matching Data Guide">

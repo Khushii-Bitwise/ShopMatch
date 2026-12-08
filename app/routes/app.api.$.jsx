@@ -1,4 +1,5 @@
 import { authenticate } from "../shopify.server";
+import { syncBundleDiscountsToShopify } from "../bundleDiscountSync.server";
 
 function getBackendUrl() {
   // eslint-disable-next-line no-undef
@@ -6,7 +7,7 @@ function getBackendUrl() {
 }
 
 async function forwardToBackend(request, params) {
-  const { session } = await authenticate.admin(request);
+  const { admin, session } = await authenticate.admin(request);
   const url = new URL(request.url);
   const subpath = params["*"] || "";
   const targetUrl = `${getBackendUrl()}/api/${subpath}${url.search}`;
@@ -30,6 +31,9 @@ async function forwardToBackend(request, params) {
 
   const res = await fetch(targetUrl, fetchOptions);
   const data = await res.json().catch(() => ({ ok: false, error: "Invalid backend response" }));
+  if (res.ok && request.method !== "GET" && subpath.startsWith("bundles")) {
+    await syncBundleDiscountsToShopify(admin, session.shop, getBackendUrl());
+  }
   return Response.json(data, { status: res.status });
 }
 
