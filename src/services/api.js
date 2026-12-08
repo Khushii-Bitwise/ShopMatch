@@ -69,5 +69,20 @@ export function createApiClient({ shop } = {}) {
       request(`/bundles/${id}`, {
         method: "DELETE",
       }),
+    getLandingPages: () => request("/landing-pages"),
+    createLandingPage: (payload) =>
+      request("/landing-pages", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    updateLandingPage: (id, payload) =>
+      request(`/landing-pages/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }),
+    deleteLandingPage: (id) =>
+      request(`/landing-pages/${id}`, {
+        method: "DELETE",
+      }),
   };
 }

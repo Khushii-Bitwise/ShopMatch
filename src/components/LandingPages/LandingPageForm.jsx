@@ -1,0 +1,240 @@
+import { useEffect, useMemo, useState } from "react";
+import { useIsMobile } from "../../hooks/useIsMobile";
+
+function slugify(text) {
+  return String(text || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export default function LandingPageForm({
+  initialPage,
+  quizzes,
+  saving,
+  onSave,
+  onCancel,
+  onDirtyChange,
+  onRegisterSave,
+}) {
+  const isMobile = useIsMobile();
+  const isEditing = Boolean(initialPage?._id);
+  const [title, setTitle] = useState(initialPage?.title || "");
+  const [slug, setSlug] = useState(initialPage?.slug || "");
+  const [campaignSource, setCampaignSource] = useState(
+    initialPage?.campaignSource || "facebook"
+  );
+  const [quizId, setQuizId] = useState(
+    initialPage?.quizId?._id || initialPage?.quizId || ""
+  );
+  const [headline, setHeadline] = useState(initialPage?.headline || "");
+  const [subheadline, setSubheadline] = useState(initialPage?.subheadline || "");
+  const [ctaLabel, setCtaLabel] = useState(initialPage?.ctaLabel || "Find My Match");
+  const [heroImageUrl, setHeroImageUrl] = useState(initialPage?.heroImageUrl || "");
+  const [offerText, setOfferText] = useState(initialPage?.offerText || "");
+  const [trustText, setTrustText] = useState(
+    initialPage?.trustText !== undefined
+      ? initialPage.trustText
+      : "Verified Reviews • Easy 7-Day Returns • Fast Checkout"
+  );
+  const [isActive, setIsActive] = useState(
+    initialPage?.isActive !== undefined ? initialPage.isActive : true
+  );
+
+  const canSave = Boolean(title.trim()) && Boolean(headline.trim()) && Boolean(quizId);
+
+  const initialSnapshot = useMemo(
+    () =>
+      JSON.stringify({
+        title: initialPage?.title || "",
+        slug: initialPage?.slug || "",
+        campaignSource: initialPage?.campaignSource || "facebook",
+        quizId: initialPage?.quizId?._id || initialPage?.quizId || "",
+        headline: initialPage?.headline || "",
+        subheadline: initialPage?.subheadline || "",
+        ctaLabel: initialPage?.ctaLabel || "Find My Match",
+        heroImageUrl: initialPage?.heroImageUrl || "",
+        offerText: initialPage?.offerText || "",
+        trustText:
+          initialPage?.trustText !== undefined
+            ? initialPage.trustText
+            : "Verified Reviews • Easy 7-Day Returns • Fast Checkout",
+        isActive: initialPage?.isActive !== undefined ? initialPage.isActive : true,
+      }),
+    [initialPage]
+  );
+
+  const isDirty =
+    JSON.stringify({
+      title,
+      slug,
+      campaignSource,
+      quizId,
+      headline,
+      subheadline,
+      ctaLabel,
+      heroImageUrl,
+      offerText,
+      trustText,
+      isActive,
+    }) !== initialSnapshot;
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  function handleTitleChange(val) {
+    setTitle(val);
+    if (!isEditing && !slug.trim()) {
+      setSlug(slugify(val));
+    }
+  }
+
+  function handleSubmit() {
+    if (!canSave) return false;
+    return onSave({
+      title: title.trim(),
+      slug: slugify(slug || title),
+      campaignSource,
+      quizId,
+      headline: headline.trim(),
+      subheadline: subheadline.trim(),
+      ctaLabel: ctaLabel.trim() || "Find My Match",
+      heroImageUrl: heroImageUrl.trim(),
+      offerText: offerText.trim(),
+      trustText: trustText.trim(),
+      isActive,
+    });
+  }
+
+  useEffect(() => {
+    onRegisterSave?.(() => handleSubmit());
+  });
+
+  return (
+    <s-section
+      heading={isEditing ? `Edit Landing Page: ${initialPage.title}` : "Create Landing Page"}
+    >
+      <s-stack direction="block" gap="large">
+        <s-stack direction="inline" justifyContent="end" gap="small-100">
+          <s-button onClick={onCancel}>Cancel</s-button>
+          <s-button variant="primary" disabled={saving || !canSave} onClick={handleSubmit}>
+            {saving ? "Saving..." : "Save Landing Page"}
+          </s-button>
+        </s-stack>
+
+        <s-grid gridTemplateColumns={isMobile ? "1fr" : "1fr 1fr"} gap="base">
+          <s-text-field
+            label="Campaign Title"
+            autocomplete="off"
+            required
+            value={title}
+            placeholder="e.g. Instagram Audio Sale"
+            onInput={(e) => handleTitleChange(e.currentTarget.value)}
+            onChange={(e) => handleTitleChange(e.currentTarget.value)}
+          />
+
+          <s-select
+            label="Campaign Source"
+            value={campaignSource}
+            onChange={(e) => setCampaignSource(e.currentTarget.value)}
+          >
+            <s-option value="facebook">Facebook Ads</s-option>
+            <s-option value="instagram">Instagram Ads</s-option>
+            <s-option value="google_ads">Google Ads</s-option>
+            <s-option value="tiktok">TikTok Ads</s-option>
+            <s-option value="email">Email Campaign</s-option>
+            <s-option value="other">Other</s-option>
+          </s-select>
+        </s-grid>
+
+        <s-grid gridTemplateColumns={isMobile ? "1fr" : "1fr 1fr"} gap="base">
+          <s-text-field
+            label="URL Slug"
+            autocomplete="off"
+            value={slug}
+            placeholder="e.g. instagram-audio-sale"
+            onInput={(e) => setSlug(e.currentTarget.value)}
+            onChange={(e) => setSlug(slugify(e.currentTarget.value))}
+          />
+
+          <s-select
+            label="Linked Quiz"
+            required
+            value={quizId}
+            onChange={(e) => setQuizId(e.currentTarget.value)}
+          >
+            <s-option value="">Select an active quiz</s-option>
+            {(quizzes || []).map((q) => (
+              <s-option key={q._id} value={q._id}>
+                {q.title}
+              </s-option>
+            ))}
+          </s-select>
+        </s-grid>
+
+        <s-text-field
+          label="Hero Headline"
+          autocomplete="off"
+          required
+          value={headline}
+          placeholder="e.g. Find Your Perfect Everyday Earphones in 30 Seconds"
+          onInput={(e) => setHeadline(e.currentTarget.value)}
+          onChange={(e) => setHeadline(e.currentTarget.value)}
+        />
+
+        <s-text-field
+          label="Hero Subheadline"
+          autocomplete="off"
+          value={subheadline}
+          placeholder="e.g. Answer 2 quick questions to see personalized matches & bundle savings."
+          onInput={(e) => setSubheadline(e.currentTarget.value)}
+          onChange={(e) => setSubheadline(e.currentTarget.value)}
+        />
+
+        <s-text-field
+          label="CTA Button Label"
+          autocomplete="off"
+          value={ctaLabel}
+          placeholder="Find My Match"
+          onInput={(e) => setCtaLabel(e.currentTarget.value)}
+          onChange={(e) => setCtaLabel(e.currentTarget.value)}
+        />
+
+        <s-text-field
+          label="Hero Image URL (optional)"
+          autocomplete="off"
+          value={heroImageUrl}
+          placeholder="https://cdn.shopify.com/..."
+          onInput={(e) => setHeroImageUrl(e.currentTarget.value)}
+          onChange={(e) => setHeroImageUrl(e.currentTarget.value)}
+        />
+
+        <s-text-field
+          label="Offer / Promo Banner (optional)"
+          autocomplete="off"
+          value={offerText}
+          placeholder="e.g. Limited Offer: Use code SAVE15 for 15% Off + Free Shipping"
+          onInput={(e) => setOfferText(e.currentTarget.value)}
+          onChange={(e) => setOfferText(e.currentTarget.value)}
+        />
+
+        <s-text-field
+          label="Trust Elements Bar (optional)"
+          autocomplete="off"
+          value={trustText}
+          placeholder="e.g. Verified Reviews • Easy 7-Day Returns • COD Available"
+          onInput={(e) => setTrustText(e.currentTarget.value)}
+          onChange={(e) => setTrustText(e.currentTarget.value)}
+        />
+
+        <s-checkbox
+          label="Active (Publicly accessible for ad campaigns)"
+          checked={isActive}
+          onChange={(e) => setIsActive(e.currentTarget.checked)}
+        />
+      </s-stack>
+    </s-section>
+  );
+}

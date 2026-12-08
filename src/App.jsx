@@ -5,6 +5,7 @@ import Catalog from "./pages/Catalog";
 import ProductEdit from "./pages/ProductEdit";
 import QuizBuilder from "./pages/QuizBuilder";
 import Bundles from "./pages/Bundles";
+import LandingPages from "./pages/LandingPages";
 import AssistantPreview from "./pages/AssistantPreview";
 
 export default function ShopMatchApp({
@@ -36,6 +37,7 @@ export default function ShopMatchApp({
 
   const quizElement = <QuizBuilder api={api} onNavigate={navigate} />;
   const bundlesElement = <Bundles api={api} onNavigate={navigate} />;
+  const landingPagesElement = <LandingPages api={api} shop={shop} onNavigate={navigate} />;
   const productEditElement = <ProductEdit api={api} onNavigate={navigate} />;
   const previewElement = (
     <AssistantPreview api={api} onNavigate={navigate} themeEmbedUrl={themeEmbedUrl} />
@@ -59,6 +61,7 @@ export default function ShopMatchApp({
       <Route path="catalog/:id" element={productEditElement} />
       <Route path="quizzes" element={quizElement} />
       <Route path="bundles" element={bundlesElement} />
+      <Route path="landing-pages" element={landingPagesElement} />
       <Route path="preview" element={previewElement} />
       <Route
         path="/app"
