@@ -184,6 +184,19 @@ export default function QuizForm({
     setConfirmRemoveOptionKey(null);
   }
 
+  function moveQuestion(qIndex, direction) {
+    const targetIndex = qIndex + direction;
+    if (targetIndex < 0 || targetIndex >= questions.length) return;
+    setQuestions((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(qIndex, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
+    setConfirmRemoveQuestionIdx(null);
+    setConfirmRemoveOptionKey(null);
+  }
+
   function updateQuestion(qIndex, field, value) {
     setQuestions((prev) =>
       prev.map((q, idx) => (idx === qIndex ? { ...q, [field]: value } : q))
@@ -262,8 +275,10 @@ export default function QuizForm({
     );
   }
 
+  const hasValidQuestion = questions.some((q) => String(q.text || "").trim().length > 0);
+
   function handleSave() {
-    if (!title.trim() || !type) return;
+    if (!title.trim() || !type || !hasValidQuestion) return;
 
     const cleanedQuestions = questions
       .filter((q) => q.text.trim())
@@ -384,7 +399,12 @@ export default function QuizForm({
             {questions.map((q, qIndex) => (
               <s-box key={q.id} padding="base" borderWidth="base" borderRadius="base" background="subdued">
                 <s-stack direction="block" gap="base">
-                  <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+                  <s-stack
+                    direction={isMobile ? "block" : "inline"}
+                    justifyContent="space-between"
+                    alignItems={isMobile ? "start" : "center"}
+                    gap={isMobile ? "small-100" : undefined}
+                  >
                     <s-heading>Question {qIndex + 1}</s-heading>
                     {questions.length > 1 ? (
                       confirmRemoveQuestionIdx === qIndex ? (
@@ -402,9 +422,25 @@ export default function QuizForm({
                           </s-button>
                         </s-stack>
                       ) : (
-                        <s-button tone="critical" onClick={() => setConfirmRemoveQuestionIdx(qIndex)}>
-                          Remove Question
-                        </s-button>
+                        <s-stack direction="inline" gap="small-100" alignItems="center">
+                          <s-button
+                            icon="arrow-up"
+                            disabled={qIndex === 0}
+                            onClick={() => moveQuestion(qIndex, -1)}
+                          >
+                            Up
+                          </s-button>
+                          <s-button
+                            icon="arrow-down"
+                            disabled={qIndex === questions.length - 1}
+                            onClick={() => moveQuestion(qIndex, 1)}
+                          >
+                            Down
+                          </s-button>
+                          <s-button tone="critical" onClick={() => setConfirmRemoveQuestionIdx(qIndex)}>
+                            Remove Question
+                          </s-button>
+                        </s-stack>
                       )
                     ) : null}
                   </s-stack>
@@ -637,8 +673,18 @@ export default function QuizForm({
               </s-box>
             ))}
 
+            {!hasValidQuestion ? (
+              <s-banner tone="warning">
+                Enter at least one question text before saving this quiz.
+              </s-banner>
+            ) : null}
+
             <s-stack direction="inline" gap="base">
-              <s-button variant="primary" disabled={saving || !title.trim() || !type} onClick={handleSave}>
+              <s-button
+                variant="primary"
+                disabled={saving || !title.trim() || !type || !hasValidQuestion}
+                onClick={handleSave}
+              >
                 {saving ? "Saving..." : "Save Quiz"}
               </s-button>
               <s-button onClick={onCancel}>Cancel</s-button>

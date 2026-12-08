@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
+function formatBenefits(item) {
+  if (item.matchedReasons?.length) return item.matchedReasons.join(" • ");
+  if (item.occasions?.length) return `Great for: ${item.occasions.join(", ")}`;
+  return "Catalog match";
+}
+
 export default function QuizPreview({ quiz, api, onClose }) {
   const isMobile = useIsMobile();
   const questions = quiz?.questions || [];
@@ -188,6 +194,10 @@ export default function QuizPreview({ quiz, api, onClose }) {
                         <s-text tone="subdued">Compatibility</s-text>
                         <s-text>{(item.compatibleWith || []).join(", ") || "—"}</s-text>
                       </s-stack>
+                      <s-stack direction="block" gap="small-100">
+                        <s-text tone="subdued">Benefits</s-text>
+                        <s-text>{formatBenefits(item)}</s-text>
+                      </s-stack>
                     </s-stack>
                   </s-box>
                 ))}
@@ -240,6 +250,14 @@ export default function QuizPreview({ quiz, api, onClose }) {
                   {comparedItems.map((item) => (
                     <s-table-cell key={item._id}>
                       {(item.compatibleWith || []).join(", ") || "—"}
+                    </s-table-cell>
+                  ))}
+                </s-table-row>
+                <s-table-row>
+                  <s-table-cell><s-text fontWeight="semibold">Benefits</s-text></s-table-cell>
+                  {comparedItems.map((item) => (
+                    <s-table-cell key={item._id}>
+                      {formatBenefits(item)}
                     </s-table-cell>
                   ))}
                 </s-table-row>

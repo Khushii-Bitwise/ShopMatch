@@ -15,7 +15,7 @@ const getQuiz = asyncHandler(async (req, res) => {
   return res.json({ ok: true, quiz });
 });
 
-const createQuiz = asyncHandler(async (req, res) => {
+const createQuiz = asyncHandler(async (req, res) => { 
   const quiz = await quizService.createQuiz(req.shopDomain, req.body);
   res.status(201).json({ ok: true, quiz });
 });

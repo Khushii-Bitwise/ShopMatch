@@ -64,6 +64,7 @@ function cmpHtml(){
     row("Type",it=>esc([it.productType,it.vendor].filter(Boolean).join(" • ")||"—"))+
     row("Features",it=>esc((it.tags||[]).slice(0,3).join(", ")||"—"))+
     row("Fits",it=>esc((it.compatibleWith||[]).join(", ")||"—"))+
+    row("Benefits",it=>esc((it.matchedReasons&&it.matchedReasons.length?it.matchedReasons.join(" • "):(it.occasions||[]).length?`Great for: ${it.occasions.join(", ")}`:"Catalog match")))+
     row("Buy",actBtn)
   }</tbody></table></div><div class="sm-footer-actions"><button type="button" class="sm-btn-secondary" id="sm-back-res">← Back to Results</button></div>`;
 }
