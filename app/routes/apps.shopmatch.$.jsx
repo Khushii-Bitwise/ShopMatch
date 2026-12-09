@@ -92,5 +92,19 @@ export const action = async ({ request, params }) => {
     return Response.json(data, { status: res.status });
   }
 
+  if (subpath === "track") {
+    const body = await request.json().catch(() => ({}));
+    const res = await fetch(`${getBackendUrl()}/api/analytics/track`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-shopify-shop-domain": shop,
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({ ok: false }));
+    return Response.json(data, { status: res.status });
+  }
+
   return Response.json({ ok: false, error: "Unknown proxy endpoint" }, { status: 404 });
 };

@@ -168,6 +168,7 @@ export default function App() {
         <s-link href="/app/quizzes">Quiz Builder</s-link>
         <s-link href="/app/bundles">Bundles</s-link>
         <s-link href="/app/landing-pages">Landing Pages</s-link>
+        <s-link href="/app/analytics">Analytics</s-link>
         <s-link href="/app/preview">Assistant Preview</s-link>
       </s-app-nav>
       <ShopMatchApp

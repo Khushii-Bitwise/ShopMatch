@@ -84,5 +84,7 @@ export function createApiClient({ shop } = {}) {
       request(`/landing-pages/${id}`, {
         method: "DELETE",
       }),
+    getAnalyticsSummary: (days = "30") =>
+      request(`/analytics/summary?days=${encodeURIComponent(days)}`),
   };
 }

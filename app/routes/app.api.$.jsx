@@ -30,6 +30,17 @@ async function forwardToBackend(request, params) {
   }
 
   const res = await fetch(targetUrl, fetchOptions);
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("text/csv")) {
+    const csvText = await res.text();
+    return new Response(csvText, {
+      status: res.status,
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": 'attachment; filename="shopmatch-analytics.csv"',
+      },
+    });
+  }
   const data = await res.json().catch(() => ({ ok: false, error: "Invalid backend response" }));
   if (res.ok && request.method !== "GET" && subpath.startsWith("bundles")) {
     await syncBundleDiscountsToShopify(admin, session.shop, getBackendUrl());

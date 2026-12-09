@@ -12,7 +12,21 @@ const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 const vid=g=>{const m=String(g||"").match(/(\d+)$/);return m?Number(m[1]):null;};
 const $=id=>document.getElementById(id);
 const pUrl=it=>it.handle?`/products/${esc(it.handle)}`:"#";
-const actBtn=it=>vid(it.defaultVariantId)?`<button type="button" class="sm-btn-primary sm-atc" data-v="${esc(it.defaultVariantId)}" style="background:${col}">Add to Cart</button>`:`<a class="sm-btn-secondary" href="${pUrl(it)}">View</a>`;
+const actBtn=it=>vid(it.defaultVariantId)?`<button type="button" class="sm-btn-primary sm-atc" data-v="${esc(it.defaultVariantId)}" data-pid="${esc(it._id)}" style="background:${col}">Add to Cart</button>`:`<a class="sm-btn-secondary" href="${pUrl(it)}">View</a>`;
+
+function getSid(){try{let s=localStorage.getItem("sm_anon_sid");if(!s){s=`sm_${Date.now()}_${Math.random().toString(36).slice(2,8)}`;localStorage.setItem("sm_anon_sid",s);}return s;}catch(_){return `sm_${Date.now()}`;}}
+function hasConsent(){try{const cp=window.Shopify&&window.Shopify.customerPrivacy;if(cp&&typeof cp.analyticsProcessingAllowed==="function")return cp.analyticsProcessingAllowed();}catch(_){}return true;}
+function getUtm(){try{const p=new URLSearchParams(window.location.search);return{utmSource:p.get("utm_source")||"",utmMedium:p.get("utm_medium")||"",utmCampaign:p.get("utm_campaign")||""};}catch(_){return{};}}
+function trackEv(eventType,extra={}){
+  try{
+    if(!hasConsent())return;
+    fetch(`/apps/shopmatch/track?shop=${encodeURIComponent(shop)}`,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({sessionId:getSid(),eventType,quizId:S.q?S.q._id:null,...getUtm(),...extra})
+    }).catch(()=>{});
+  }catch(_){}
+}
 
 async function loadQuizzes(){
   try{
@@ -35,32 +49,37 @@ async function submitQuiz(ans){
     if(!res.ok||d.ok===false)throw new Error(d.error||"Failed to load matches");
     S.res=d.matches||[];
     S.bn=Array.isArray(d.bundles)?d.bundles:[];
+    trackEv("quiz_complete",{productIds:S.res.map(x=>x._id),preferences:d.criteria||{}});
   }catch(e){S.err=e.message||"Something went wrong";}
   finally{S.ld=0;draw();}
 }
 
-async function addCart(gid,btn){
+async function addCart(gid,btn,pid){
   const id=vid(gid);if(!id)return;
   btn.disabled=true;btn.textContent="Adding...";
   try{
-    const res=await fetch("/cart/add.js",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:[{id,quantity:1}]})});
+    const attrs={_shopmatch_session:getSid(),...(S.q?{_shopmatch_quiz:String(S.q._id)}:{})};
+    const res=await fetch("/cart/add.js",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items:[{id,quantity:1}],attributes:attrs})});
     if(!res.ok)throw 0;
     btn.textContent="Added ✓";
+    trackEv("add_to_cart",{productIds:pid?[pid]:[]});
   }catch(_){btn.textContent="Try Again";btn.disabled=false;}
 }
 
-async function addBundleCart(vidsCsv,btn){
+async function addBundleCart(vidsCsv,btn,bid){
   const items=String(vidsCsv||"").split(",").map(vid).filter(Boolean).map(id=>({id,quantity:1}));
   if(!items.length)return;
   btn.disabled=true;btn.textContent="Adding Bundle...";
   try{
-    const res=await fetch("/cart/add.js",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
+    const attrs={_shopmatch_session:getSid(),...(S.q?{_shopmatch_quiz:String(S.q._id)}:{})};
+    const res=await fetch("/cart/add.js",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,attributes:attrs})});
     if(!res.ok)throw 0;
     btn.textContent="Bundle Added ✓";
+    trackEv("bundle_add_to_cart",{productIds:bid?[bid]:[]});
   }catch(_){btn.textContent="Try Again";btn.disabled=false;}
 }
 
-function start(q){S.vb=0;S.q=q;S.i=0;S.h=[];S.a={};S.res=null;S.bn=[];S.cmp=[];S.sc=0;S.err="";draw();}
+function start(q){S.vb=0;S.q=q;S.i=0;S.h=[];S.a={};S.res=null;S.bn=[];S.cmp=[];S.sc=0;S.err="";draw();trackEv("quiz_start",{quizId:q._id});}
 function choose(){S.vb=0;S.q=null;S.i=0;S.h=[];S.a={};S.res=null;S.bn=[];S.cmp=[];S.sc=0;S.err="";draw();}
 function open(){S.open=1;S.qz.length===1&&!S.ab.length?start(S.qz[0]):choose();}
 function close(){S.open=0;const b=$("sm-assistant-backdrop");if(b)b.remove();}
@@ -169,6 +188,7 @@ function draw(keepScroll){
     const qs=S.q.questions||[],q=qs[S.i],sel=Array.isArray(S.a[q.id])?S.a[q.id]:[];
     if(!sel.length)return;
     const br=(q.options||[]).find(o=>sel.includes(o.id||o.value||o.label)&&o.nextQuestionId);
+    trackEv("question_answered",{questionId:q.id});
     if(br&&br.nextQuestionId){const j=qs.findIndex(x=>x.id===br.nextQuestionId);if(j!==-1){S.h.push(S.i);S.i=j;draw();return;}}
     S.i+1<qs.length?(S.h.push(S.i),S.i++,draw()):submitQuiz(S.a);
   });
@@ -182,11 +202,12 @@ function draw(keepScroll){
   bd.querySelectorAll("[data-oi]").forEach(el=>el.onclick=()=>{
     const qs=S.q.questions||[],q=qs[S.i],o=q.options[Number(el.dataset.oi)];
     S.a={...S.a,[q.id]:o.id||o.value||o.label};
+    trackEv("question_answered",{questionId:q.id});
     if(o.nextQuestionId){const j=qs.findIndex(x=>x.id===o.nextQuestionId);if(j!==-1){S.h.push(S.i);S.i=j;draw();return;}}
     S.i+1<qs.length?(S.h.push(S.i),S.i++,draw()):submitQuiz(S.a);
   });
   bd.querySelectorAll(".sm-cmp-cb").forEach(cb=>cb.onchange=()=>{const id=cb.dataset.id;S.cmp=cb.checked?(S.cmp.includes(id)||S.cmp.length>=3?S.cmp:[...S.cmp,id]):S.cmp.filter(x=>x!==id);draw(true);});
-  bd.querySelectorAll(".sm-atc").forEach(b=>b.onclick=()=>addCart(b.dataset.v,b));
+  bd.querySelectorAll(".sm-atc").forEach(b=>b.onclick=()=>addCart(b.dataset.v,b,b.dataset.pid));
   bd.querySelectorAll(".sm-atc-bundle").forEach(b=>b.onclick=()=>addBundleCart(b.dataset.bv,b));
 }
 

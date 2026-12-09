@@ -97,6 +97,36 @@ export function renderLandingPageHtml({ page, shop }) {
       const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const vid = g => { const m = String(g || "").match(/(\\d+)$/); return m ? Number(m[1]) : null; };
 
+      function getSid() {
+        try {
+          let s = localStorage.getItem("sm_anon_sid");
+          if (!s) { s = "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8); localStorage.setItem("sm_anon_sid", s); }
+          return s;
+        } catch (_) { return "sm_" + Date.now(); }
+      }
+      function hasConsent() {
+        try {
+          const cp = window.Shopify && window.Shopify.customerPrivacy;
+          if (cp && typeof cp.analyticsProcessingAllowed === "function") return cp.analyticsProcessingAllowed();
+        } catch (_) {}
+        return true;
+      }
+      function getUtm() {
+        try {
+          const p = new URLSearchParams(window.location.search);
+          return { utmSource: p.get("utm_source") || "", utmMedium: p.get("utm_medium") || "", utmCampaign: p.get("utm_campaign") || "" };
+        } catch (_) { return {}; }
+      }
+      function trackAnalytics(eventType, extra) {
+        try {
+          if (!hasConsent()) return;
+          fetch("/apps/shopmatch/track?shop=" + encodeURIComponent(shop), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.assign({ sessionId: getSid(), eventType: eventType, quizId: quiz._id, landingPageId: pageId }, getUtm(), extra || {}))
+          }).catch(function(){});
+        } catch (_) {}
+      }
       function track(eventType) {
         try {
           fetch("/apps/shopmatch/lp-track?shop=" + encodeURIComponent(shop), {
@@ -114,15 +144,20 @@ export function renderLandingPageHtml({ page, shop }) {
         } catch (_) {}
       }
 
-      async function addCart(vids, btn) {
+      async function addCart(vids, btn, isBundle) {
         const items = vids.map(vid).filter(Boolean).map(id => ({ id, quantity: 1 }));
         if (!items.length) return;
         btn.disabled = true; btn.textContent = "Adding...";
         try {
-          const r = await fetch("/cart/add.js", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) });
+          const r = await fetch("/cart/add.js", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ items, attributes: { _shopmatch_session: getSid(), _shopmatch_quiz: String(quiz._id || ""), _shopmatch_lp: String(pageId || "") } })
+          });
           if (!r.ok) throw 0;
           btn.textContent = "Added ✓";
           track("add_to_cart");
+          trackAnalytics(isBundle ? "bundle_add_to_cart" : "add_to_cart", {});
         } catch (_) { btn.textContent = "Try Again"; btn.disabled = false; }
       }
 
@@ -139,6 +174,7 @@ export function renderLandingPageHtml({ page, shop }) {
           S.res = d.matches || [];
           S.bn = Array.isArray(d.bundles) ? d.bundles : [];
           track("completion");
+          trackAnalytics("quiz_complete", { productIds: S.res.map(x => x._id), preferences: d.criteria || {} });
         } catch (e) { S.err = e.message || "Something went wrong"; }
         finally { S.ld = false; render(); }
       }
@@ -175,8 +211,8 @@ export function renderLandingPageHtml({ page, shop }) {
             '<div class="sm-lp-res">' + (prods || '<p>No exact matches found.</p>') + buns + '</div>' +
             '<div class="sm-lp-actions"><button class="sm-lp-btn" id="sm-retake">Retake Quiz</button></div>';
           document.getElementById("sm-retake").onclick = () => { S.i = 0; S.h = []; S.a = {}; S.res = null; S.bn = []; render(); };
-          root.querySelectorAll(".sm-atc").forEach(b => b.onclick = () => addCart([b.dataset.v], b));
-          root.querySelectorAll(".sm-batc").forEach(b => b.onclick = () => addCart(b.dataset.bv.split(","), b));
+          root.querySelectorAll(".sm-atc").forEach(b => b.onclick = () => addCart([b.dataset.v], b, false));
+          root.querySelectorAll(".sm-batc").forEach(b => b.onclick = () => addCart(b.dataset.bv.split(","), b, true));
           return;
         }
 
@@ -210,6 +246,8 @@ export function renderLandingPageHtml({ page, shop }) {
             const cur = Array.isArray(S.a[q.id]) ? S.a[q.id] : [];
             S.a[q.id] = cur.includes(val) ? cur.filter(x => x !== val) : [...cur, val];
             render();
+      trackAnalytics("page_view", {});
+      trackAnalytics("quiz_start", {});
             return;
           }
           S.a[q.id] = val;
@@ -221,6 +259,8 @@ export function renderLandingPageHtml({ page, shop }) {
         });
       }
       render();
+      trackAnalytics("page_view", {});
+      trackAnalytics("quiz_start", {});
     })();
   </script>
 </body>

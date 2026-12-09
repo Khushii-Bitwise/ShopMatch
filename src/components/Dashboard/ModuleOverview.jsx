@@ -44,8 +44,8 @@ export default function ModuleOverview({ quizzes = [], themeEmbedUrl = "", onNav
               <s-badge tone="success">Active</s-badge>
             </s-stack>
             <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-              <s-text tone="subdued">Conversion Analytics</s-text>
-              <s-text tone="subdued">Planned</s-text>
+              <s-text>Conversion Analytics</s-text>
+              <s-badge tone="success">Active</s-badge>
             </s-stack>
           </s-stack>
 
