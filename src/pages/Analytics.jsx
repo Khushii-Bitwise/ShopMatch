@@ -6,6 +6,9 @@ import { useIsMobile } from "../hooks/useIsMobile";
 export default function Analytics({ api, onNavigate }) {
   const isMobile = useIsMobile();
   const [days, setDays] = useState("30");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [revTab, setRevTab] = useState("campaign");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -14,14 +17,14 @@ export default function Analytics({ api, onNavigate }) {
     setLoading(true);
     setError("");
     try {
-      const res = await api.getAnalyticsSummary(days);
+      const res = await api.getAnalyticsSummary(days, startDate, endDate);
       setData(res);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [api, days]);
+  }, [api, days, startDate, endDate]);
 
   useEffect(() => {
     loadAnalytics();
@@ -54,7 +57,7 @@ export default function Analytics({ api, onNavigate }) {
       <s-button
         slot="primary-action"
         variant="primary"
-        href={`/app/api/analytics/export?days=${encodeURIComponent(days)}`}
+        href={`/app/api/analytics/export?days=${encodeURIComponent(days)}${days === "custom" && startDate ? `&startDate=${encodeURIComponent(startDate)}` : ""}${days === "custom" && endDate ? `&endDate=${encodeURIComponent(endDate)}` : ""}`}
         target="_blank"
       >
         Export CSV
@@ -71,15 +74,63 @@ export default function Analytics({ api, onNavigate }) {
       ) : null}
 
       <s-section heading="Date Range">
-        <s-select
-          label="Reporting Window"
-          value={days}
-          onChange={(e) => setDays(e.currentTarget.value)}
-        >
-          <s-option value="7">Last 7 days</s-option>
-          <s-option value="30">Last 30 days</s-option>
-          <s-option value="all">All time</s-option>
-        </s-select>
+        <s-stack direction="inline" justifyContent="space-between" alignItems="end" gap="base">
+          <s-select
+            label="Reporting Window"
+            value={days}
+            onChange={(e) => setDays(e.currentTarget.value)}
+          >
+            <s-option value="today">Today</s-option>
+            <s-option value="7">Last 7 days</s-option>
+            <s-option value="30">Last 30 days</s-option>
+            <s-option value="custom">Custom</s-option>
+            <s-option value="all">All time</s-option>
+          </s-select>
+          {days === "custom" ? (
+            <s-stack direction="inline" gap="small-100" alignItems="end">
+              <label style={{ fontSize: "12px", display: "flex", flexDirection: "column", gap: "4px" }}>
+                From
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  style={{ padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                />
+              </label>
+              <label style={{ fontSize: "12px", display: "flex", flexDirection: "column", gap: "4px" }}>
+                To
+                <input
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  style={{ padding: "6px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+                />
+              </label>
+            </s-stack>
+          ) : null}
+          <s-stack direction="inline" gap="small-100">
+            <s-button
+              variant="secondary"
+              disabled={loading}
+              onClick={async () => {
+                await api.seedDemoAnalytics();
+                await loadAnalytics();
+              }}
+            >
+              Seed demo events (Dev)
+            </s-button>
+            <s-button
+              variant="secondary"
+              disabled={loading}
+              onClick={async () => {
+                await api.clearDemoAnalytics();
+                await loadAnalytics();
+              }}
+            >
+              Clear demo events (Dev)
+            </s-button>
+          </s-stack>
+        </s-stack>
       </s-section>
 
       {loading && !data ? (
@@ -231,6 +282,116 @@ export default function Analytics({ api, onNavigate }) {
                 </s-table-body>
               </s-table>
             )}
+          </s-section>
+
+          <s-section heading="Quiz Question Drop-Off">
+            {!(data?.questionDropOff || []).length ? (
+              <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+                <s-text tone="subdued">No question-level drop-off data recorded yet.</s-text>
+              </s-box>
+            ) : (
+              <s-table>
+                <s-table-header-row>
+                  <s-table-header listSlot="primary">Question</s-table-header>
+                  <s-table-header>Sessions Reached</s-table-header>
+                  <s-table-header>Drop-Off</s-table-header>
+                </s-table-header-row>
+                <s-table-body>
+                  {(data?.questionDropOff || []).map((q) => (
+                    <s-table-row key={q.questionId}>
+                      <s-table-cell><s-text fontWeight="semibold">{q.questionId}</s-text></s-table-cell>
+                      <s-table-cell>{q.reached || 0}</s-table-cell>
+                      <s-table-cell>{q.dropOffRate || 0}%</s-table-cell>
+                    </s-table-row>
+                  ))}
+                </s-table-body>
+              </s-table>
+            )}
+          </s-section>
+
+          <s-section heading="Revenue Attribution">
+            <s-stack direction="block" gap="base">
+              <s-stack direction="inline" gap="small-100">
+                <s-button variant={revTab === "campaign" ? "primary" : "secondary"} onClick={() => setRevTab("campaign")}>
+                  By Campaign
+                </s-button>
+                <s-button variant={revTab === "quiz" ? "primary" : "secondary"} onClick={() => setRevTab("quiz")}>
+                  By Quiz
+                </s-button>
+                <s-button variant={revTab === "product" ? "primary" : "secondary"} onClick={() => setRevTab("product")}>
+                  By Product
+                </s-button>
+              </s-stack>
+
+              {revTab === "campaign" ? (
+                !campaignPerformance.length ? (
+                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+                    <s-text tone="subdued">No campaign revenue attributed yet.</s-text>
+                  </s-box>
+                ) : (
+                  <s-table>
+                    <s-table-header-row>
+                      <s-table-header listSlot="primary">Campaign</s-table-header>
+                      <s-table-header>Orders</s-table-header>
+                      <s-table-header>Revenue (₹)</s-table-header>
+                    </s-table-header-row>
+                    <s-table-body>
+                      {campaignPerformance.map((c) => (
+                        <s-table-row key={c._id}>
+                          <s-table-cell>{c.title}</s-table-cell>
+                          <s-table-cell>{c.orders || 0}</s-table-cell>
+                          <s-table-cell>₹{Number(c.revenue || 0).toLocaleString("en-IN")}</s-table-cell>
+                        </s-table-row>
+                      ))}
+                    </s-table-body>
+                  </s-table>
+                )
+              ) : revTab === "quiz" ? (
+                !(data?.revenueByQuiz || []).length ? (
+                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+                    <s-text tone="subdued">No quiz revenue attributed yet.</s-text>
+                  </s-box>
+                ) : (
+                  <s-table>
+                    <s-table-header-row>
+                      <s-table-header listSlot="primary">Quiz</s-table-header>
+                      <s-table-header>Orders</s-table-header>
+                      <s-table-header>Revenue (₹)</s-table-header>
+                    </s-table-header-row>
+                    <s-table-body>
+                      {(data?.revenueByQuiz || []).map((q) => (
+                        <s-table-row key={q._id}>
+                          <s-table-cell>{q.title || q._id}</s-table-cell>
+                          <s-table-cell>{q.orders || 0}</s-table-cell>
+                          <s-table-cell>₹{Number(q.revenue || 0).toLocaleString("en-IN")}</s-table-cell>
+                        </s-table-row>
+                      ))}
+                    </s-table-body>
+                  </s-table>
+                )
+              ) : !topProducts.length ? (
+                <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+                  <s-text tone="subdued">No product revenue attributed yet.</s-text>
+                </s-box>
+              ) : (
+                <s-table>
+                  <s-table-header-row>
+                    <s-table-header listSlot="primary">Product</s-table-header>
+                    <s-table-header>Clicked</s-table-header>
+                    <s-table-header>Add to Cart</s-table-header>
+                  </s-table-header-row>
+                  <s-table-body>
+                    {topProducts.map((p) => (
+                      <s-table-row key={p.productId}>
+                        <s-table-cell>{p.title || p.productId}</s-table-cell>
+                        <s-table-cell>{p.clicks || 0}</s-table-cell>
+                        <s-table-cell>{p.addToCarts || 0}</s-table-cell>
+                      </s-table-row>
+                    ))}
+                  </s-table-body>
+                </s-table>
+              )}
+            </s-stack>
           </s-section>
         </>
       )}

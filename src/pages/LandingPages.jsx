@@ -55,9 +55,11 @@ export default function LandingPages({ api, shop, onNavigate }) {
       if (editingPage?._id) {
         await api.updateLandingPage(editingPage._id, payload);
         setBanner({ tone: "success", message: "Landing page updated!" });
+        window.shopify?.toast?.show?.("Landing page updated!");
       } else {
         await api.createLandingPage(payload);
         setBanner({ tone: "success", message: "New landing page created!" });
+        window.shopify?.toast?.show?.("New landing page created!");
       }
       setShowForm(false);
       setEditingPage(null);

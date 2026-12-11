@@ -2,13 +2,16 @@ const analyticsService = require("../services/analyticsService");
 const { asyncHandler } = require("../utils/helpers");
 
 const trackEvent = asyncHandler(async (req, res) => {
-  const event = await analyticsService.trackEvent(req.shopDomain, req.body);
-  res.status(201).json({ ok: true, id: event._id });
+  const ua = req.headers["user-agent"] || "";
+  const event = await analyticsService.trackEvent(req.shopDomain, req.body, ua);
+  res.status(204).end();
 });
 
 const getSummary = asyncHandler(async (req, res) => {
   const summary = await analyticsService.getSummary(req.shopDomain, {
     days: req.query.days || "30",
+    startDate: req.query.startDate,
+    endDate: req.query.endDate,
   });
   res.json({ ok: true, ...summary });
 });
@@ -16,6 +19,8 @@ const getSummary = asyncHandler(async (req, res) => {
 const exportCsv = asyncHandler(async (req, res) => {
   const csv = await analyticsService.exportCsv(req.shopDomain, {
     days: req.query.days || "30",
+    startDate: req.query.startDate,
+    endDate: req.query.endDate,
   });
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", 'attachment; filename="shopmatch-analytics.csv"');
@@ -37,10 +42,22 @@ const cancelOrRefundOrder = asyncHandler(async (req, res) => {
   res.json({ ok: true, updated });
 });
 
+const seedDemo = asyncHandler(async (req, res) => {
+  const result = await analyticsService.seedDemoEvents(req.shopDomain);
+  res.json({ ok: true, ...result });
+});
+
+const clearDemo = asyncHandler(async (req, res) => {
+  const result = await analyticsService.clearDemoEvents(req.shopDomain);
+  res.json({ ok: true, ...result });
+});
+
 module.exports = {
   trackEvent,
   getSummary,
   exportCsv,
   attributeOrder,
   cancelOrRefundOrder,
+  seedDemo,
+  clearDemo,
 };

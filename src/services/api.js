@@ -84,7 +84,13 @@ export function createApiClient({ shop } = {}) {
       request(`/landing-pages/${id}`, {
         method: "DELETE",
       }),
-    getAnalyticsSummary: (days = "30") =>
-      request(`/analytics/summary?days=${encodeURIComponent(days)}`),
+    getAnalyticsSummary: (days = "30", startDate = "", endDate = "") => {
+      const params = new URLSearchParams({ days });
+      if (days === "custom" && startDate) params.set("startDate", startDate);
+      if (days === "custom" && endDate) params.set("endDate", endDate);
+      return request(`/analytics/summary?${params.toString()}`);
+    },
+    seedDemoAnalytics: () => request("/analytics/seed-demo", { method: "POST" }),
+    clearDemoAnalytics: () => request("/analytics/clear-demo", { method: "POST" }),
   };
 }

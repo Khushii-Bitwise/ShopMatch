@@ -39,6 +39,9 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(url).catch(() => {});
     }
+    if (typeof window !== "undefined" && window.shopify?.toast?.show) {
+      window.shopify.toast.show("Ad URL copied to clipboard");
+    }
     setCopiedId(page._id);
     setTimeout(() => setCopiedId(null), 2000);
   }
@@ -74,8 +77,8 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
                   <s-badge tone="info">
                     {SOURCE_LABELS[page.campaignSource] || page.campaignSource}
                   </s-badge>
-                  <s-text tone="subdued">
-                    {page.views || 0} views • {page.completions || 0} done • {page.addToCarts || 0} ATC ({formatConversion(page)})
+                  <s-text tone="subdued" title="Unique Views (legacy views) • Quiz completions • Orders • Revenue • Conversion rate">
+                    {page.uniqueViews || 0} views{page.views ? ` (${page.views} total)` : ""} • {page.quizCompletions || 0} done • {page.orders || 0} orders • ₹{Number(page.revenue || 0).toLocaleString("en-IN")} • {page.conversionRate || 0}% CVR
                   </s-text>
                 </s-stack>
 
@@ -111,7 +114,7 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
             <s-table-header listSlot="primary">Page Title</s-table-header>
             <s-table-header>Source</s-table-header>
             <s-table-header>Linked Quiz</s-table-header>
-            <s-table-header>Funnel (Views / Done / ATC)</s-table-header>
+            <s-table-header title="Unique Views / Quiz Completions / Orders / Revenue / Conversion Rate">Performance (Views / Done / Orders / Rev / CVR)</s-table-header>
             <s-table-header>Status</s-table-header>
             <s-table-header>Actions</s-table-header>
           </s-table-header-row>
@@ -128,7 +131,9 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
                 </s-table-cell>
                 <s-table-cell>{page.quizId?.title || "—"}</s-table-cell>
                 <s-table-cell>
-                  {page.views || 0} / {page.completions || 0} / {page.addToCarts || 0} ({formatConversion(page)})
+                  <span title="Unique Views (legacy total) / Quiz Completions / Orders / Revenue / Conversion Rate">
+                    {page.uniqueViews || 0}{page.views ? ` (${page.views})` : ""} / {page.quizCompletions || 0} / {page.orders || 0} / ₹{Number(page.revenue || 0).toLocaleString("en-IN")} / {page.conversionRate || 0}%
+                  </span>
                 </s-table-cell>
                 <s-table-cell>
                   <s-badge tone={page.isActive ? "success" : "neutral"}>

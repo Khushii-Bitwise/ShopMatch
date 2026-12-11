@@ -19,14 +19,41 @@ const analyticsEventSchema = new mongoose.Schema(
       required: true,
       enum: [
         "page_view",
+        "quiz_started",
         "quiz_start",
         "question_answered",
+        "quiz_completed",
         "quiz_complete",
+        "products_recommended",
         "product_clicked",
         "add_to_cart",
         "bundle_add_to_cart",
+        "checkout_started",
+        "order_placed",
         "order_attributed",
       ],
+    },
+    occurredAt: {
+      type: Date,
+      default: Date.now,
+    },
+    landingPageSlug: {
+      type: String,
+      default: "",
+      trim: true,
+      lowercase: true,
+    },
+    productId: {
+      type: String,
+      default: null,
+    },
+    answerValue: {
+      type: String,
+      default: null,
+    },
+    metadata: {
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
     },
     quizId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -86,6 +113,9 @@ const analyticsEventSchema = new mongoose.Schema(
   }
 );
 
+analyticsEventSchema.index({ shopDomain: 1, occurredAt: -1 });
+analyticsEventSchema.index({ shopDomain: 1, eventType: 1 });
+analyticsEventSchema.index({ sessionId: 1 });
 analyticsEventSchema.index({ shopDomain: 1, createdAt: -1 });
 analyticsEventSchema.index({ shopDomain: 1, sessionId: 1 });
 analyticsEventSchema.index(

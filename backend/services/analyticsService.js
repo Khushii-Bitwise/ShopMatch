@@ -1,40 +1,81 @@
 const mongoose = require("mongoose");
 const AnalyticsEvent = require("../models/AnalyticsEvent");
+const OrderAttribution = require("../models/OrderAttribution");
 const Product = require("../models/Product");
 const LandingPage = require("../models/LandingPage");
+const Quiz = require("../models/Quiz");
 
 const ALLOWED_EVENTS = new Set([
   "page_view",
+  "quiz_started",
   "quiz_start",
   "question_answered",
+  "quiz_completed",
   "quiz_complete",
+  "products_recommended",
   "product_clicked",
   "add_to_cart",
   "bundle_add_to_cart",
+  "checkout_started",
+  "order_placed",
   "order_attributed",
 ]);
+
+const sessionRateMap = new Map();
+const MAX_RATE_ENTRIES = 5000;
+function isRateLimited(sessionId) {
+  const now = Date.now();
+  if (sessionRateMap.size >= MAX_RATE_ENTRIES) {
+    for (const [k, v] of sessionRateMap) {
+      if (now - v.windowStart > 60000) sessionRateMap.delete(k);
+    }
+    if (sessionRateMap.size >= MAX_RATE_ENTRIES) sessionRateMap.clear();
+  }
+  const entry = sessionRateMap.get(sessionId);
+  if (!entry || now - entry.windowStart > 60000) {
+    sessionRateMap.set(sessionId, { windowStart: now, count: 1 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > 60;
+}
 
 function toObjectIdOrNull(val) {
   if (!val || !mongoose.Types.ObjectId.isValid(String(val))) return null;
   return new mongoose.Types.ObjectId(String(val));
 }
 
-function getSinceDate(days) {
-  if (days === "all") return null;
+function getDateRange({ days, startDate, endDate }) {
+  if (days === "custom" && startDate) {
+    const start = new Date(startDate);
+    const end = endDate ? new Date(endDate) : new Date();
+    end.setHours(23, 59, 59, 999);
+    return { start, end };
+  }
+  if (days === "all") return { start: null, end: null };
+  if (days === "today") {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    return { start, end: null };
+  }
   const num = Number(days) === 7 ? 7 : 30;
-  const d = new Date();
-  d.setDate(d.getDate() - num);
-  return d;
+  const start = new Date();
+  start.setDate(start.getDate() - num);
+  return { start, end: null };
 }
 
-async function trackEvent(shopDomain, payload = {}) {
-  const sessionId = String(payload.sessionId || "").trim().slice(0, 120);
-  const eventType = String(payload.eventType || "").trim();
+async function trackEvent(shopDomain, payload = {}, userAgent = "") {
+  if (/bot|crawl|spider|slurp|facebookexternalhit|mediapartners/i.test(userAgent)) {
+    return null;
+  }
+  const sessionId = String(payload.session_id || payload.sessionId || "").trim().slice(0, 120);
+  const eventType = String(payload.event_name || payload.eventType || "").trim();
 
   if (!sessionId || !ALLOWED_EVENTS.has(eventType)) {
-    const err = new Error("Valid sessionId and eventType are required");
-    err.status = 400;
-    throw err;
+    return null;
+  }
+  if (isRateLimited(sessionId)) {
+    return null;
   }
 
   const productIds = Array.isArray(payload.productIds)
@@ -45,14 +86,19 @@ async function trackEvent(shopDomain, payload = {}) {
     shopDomain,
     sessionId,
     eventType,
+    occurredAt: payload.occurred_at ? new Date(payload.occurred_at) : new Date(),
     quizId: toObjectIdOrNull(payload.quizId),
     landingPageId: toObjectIdOrNull(payload.landingPageId),
+    landingPageSlug: String(payload.landingPageSlug || "").trim().toLowerCase().slice(0, 120),
+    productId: payload.productId ? String(payload.productId).trim().slice(0, 80) : (productIds[0] || null),
     productIds,
     preferences: payload.preferences && typeof payload.preferences === "object" ? payload.preferences : {},
     questionId: String(payload.questionId || "").trim().slice(0, 80),
+    answerValue: payload.answerValue !== undefined && payload.answerValue !== null ? String(payload.answerValue).trim().slice(0, 120) : null,
     utmSource: String(payload.utmSource || "").trim().slice(0, 80),
     utmMedium: String(payload.utmMedium || "").trim().slice(0, 80),
     utmCampaign: String(payload.utmCampaign || "").trim().slice(0, 120),
+    metadata: payload.metadata && typeof payload.metadata === "object" ? payload.metadata : {},
     orderId: null,
     revenue: 0,
   });
@@ -62,7 +108,7 @@ async function trackEvent(shopDomain, payload = {}) {
 
 async function recordOrderAttribution(
   shopDomain,
-  { sessionId, quizId, landingPageId, orderId, revenue }
+  { sessionId, quizId, landingPageId, orderId, revenue, currency = "INR", paidAt = null, lineItemProductIds = [] }
 ) {
   const cleanOrderId = String(orderId || "").trim();
   const cleanSessionId = String(sessionId || "").trim();
@@ -90,24 +136,49 @@ async function recordOrderAttribution(
     }
   }
 
+  const cleanRevenue = Math.max(0, Number(revenue) || 0);
+  const updateDoc = {
+    $setOnInsert: {
+      shopDomain,
+      orderId: cleanOrderId,
+      sessionId: cleanSessionId,
+      quizId: resolvedQuizId,
+      landingPageId: resolvedLpId,
+      revenue: cleanRevenue,
+      currency: String(currency || "INR"),
+      lineItemProductIds: Array.isArray(lineItemProductIds) ? lineItemProductIds : [],
+    },
+  };
+  if (paidAt) {
+    updateDoc.$set = { paidAt: new Date(paidAt) };
+  }
+
+  await OrderAttribution.findOneAndUpdate(
+    { shopDomain, orderId: cleanOrderId },
+    updateDoc,
+    { upsert: true, new: true }
+  );
+
   try {
     const created = await AnalyticsEvent.create({
       shopDomain,
       sessionId: cleanSessionId,
-      eventType: "order_attributed",
+      eventType: "order_placed",
+      occurredAt: paidAt ? new Date(paidAt) : new Date(),
       quizId: resolvedQuizId,
       landingPageId: resolvedLpId,
+      productIds: Array.isArray(lineItemProductIds) ? lineItemProductIds : [],
       utmSource,
       utmMedium,
       utmCampaign,
       orderId: cleanOrderId,
-      revenue: Math.max(0, Number(revenue) || 0),
+      revenue: cleanRevenue,
       orderStatus: "paid",
     });
     return created;
   } catch (err) {
     if (err && err.code === 11000) {
-      return null;
+      return { orderId: cleanOrderId, updated: true };
     }
     throw err;
   }
@@ -124,10 +195,14 @@ async function markOrderCancelledOrRefunded(shopDomain, orderId, status) {
   return Boolean(updated);
 }
 
-async function getSummary(shopDomain, { days = "30" } = {}) {
-  const since = getSinceDate(days);
+async function getSummary(shopDomain, { days = "30", startDate, endDate } = {}) {
+  const { start, end } = getDateRange({ days, startDate, endDate });
   const filter = { shopDomain };
-  if (since) filter.createdAt = { $gte: since };
+  if (start || end) {
+    filter.createdAt = {};
+    if (start) filter.createdAt.$gte = start;
+    if (end) filter.createdAt.$lte = end;
+  }
 
   const events = await AnalyticsEvent.find(filter).sort({ createdAt: -1 }).lean();
 
@@ -327,10 +402,50 @@ async function exportCsv(shopDomain, { days = "30" } = {}) {
   return [header, ...rows].join("\n");
 }
 
+async function seedDemoEvents(shopDomain) {
+  const [lp, quiz] = await Promise.all([
+    LandingPage.findOne({ shopDomain }).lean(),
+    Quiz.findOne({ shopDomain }).lean(),
+  ]);
+  const quizId = quiz?._id || null;
+  const lpId = lp?._id || null;
+  const lpSlug = lp?.slug || "demo-campaign";
+  const now = Date.now();
+  const docs = [];
+
+  for (let i = 1; i <= 20; i++) {
+    const sid = `demo_sid_${i}`;
+    const ts = new Date(now - i * 3600 * 1000);
+    docs.push({ shopDomain, sessionId: sid, eventType: "page_view", occurredAt: ts, createdAt: ts, landingPageId: lpId, landingPageSlug: lpSlug, quizId, utmSource: "facebook", utmMedium: "paid", utmCampaign: lpSlug });
+    if (i <= 16) {
+      docs.push({ shopDomain, sessionId: sid, eventType: "quiz_started", occurredAt: ts, createdAt: ts, landingPageId: lpId, landingPageSlug: lpSlug, quizId, utmSource: "facebook" });
+    }
+    if (i <= 12) {
+      docs.push({ shopDomain, sessionId: sid, eventType: "quiz_completed", occurredAt: ts, createdAt: ts, landingPageId: lpId, landingPageSlug: lpSlug, quizId, utmSource: "facebook" });
+    }
+    if (i <= 6) {
+      docs.push({ shopDomain, sessionId: sid, eventType: "add_to_cart", occurredAt: ts, createdAt: ts, landingPageId: lpId, landingPageSlug: lpSlug, quizId, utmSource: "facebook" });
+    }
+    if (i <= 3) {
+      docs.push({ shopDomain, sessionId: sid, eventType: "order_placed", occurredAt: ts, createdAt: ts, landingPageId: lpId, landingPageSlug: lpSlug, quizId, utmSource: "facebook", orderId: `demo_ord_${i}_${now}`, revenue: 1499 + i * 200, orderStatus: "paid" });
+    }
+  }
+
+  await AnalyticsEvent.insertMany(docs);
+  return { inserted: docs.length };
+}
+
+async function clearDemoEvents(shopDomain) {
+  const res = await AnalyticsEvent.deleteMany({ shopDomain, sessionId: /^demo_sid_/ });
+  return { deleted: res.deletedCount || 0 };
+}
+
 module.exports = {
   trackEvent,
   recordOrderAttribution,
   markOrderCancelledOrRefunded,
   getSummary,
   exportCsv,
+  seedDemoEvents,
+  clearDemoEvents,
 };

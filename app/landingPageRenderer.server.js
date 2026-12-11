@@ -78,8 +78,7 @@ export function renderLandingPageHtml({ page, shop }) {
     </div>
     ${page.offerText ? `<div class="sm-lp-offer">${esc(page.offerText)}</div>` : ""}
     <div class="sm-lp-hero">
-      ${page.heroImageUrl ? `<img class="sm-lp-hero-img" src="${esc(page.heroImageUrl)}" alt="${esc(page.headline || page.title)}" />` : ""}
-      <div class="sm-lp-pill">${esc(sourceLabel)}</div>
+      ${page.heroImageUrl ? `<img class="sm-lp-hero-img" src="${esc(page.heroImageUrl)}" alt="" onerror="this.style.display='none'" />` : ""}
       <h1>${esc(page.headline || page.title)}</h1>
       ${page.subheadline ? `<p>${esc(page.subheadline)}</p>` : ""}
       <button type="button" class="sm-lp-cta" onclick="document.getElementById('sm-lp-quiz').scrollIntoView({behavior:'smooth'})">${esc(page.ctaLabel || "Find My Match")}</button>
@@ -87,43 +86,99 @@ export function renderLandingPageHtml({ page, shop }) {
     ${page.trustText ? `<div class="sm-lp-trust">${esc(page.trustText)}</div>` : ""}
     <div id="sm-lp-quiz" class="sm-lp-card"></div>
   </div>
+  <div id="sm-consent-banner" style="display:none;position:fixed;bottom:16px;left:16px;right:16px;max-width:520px;margin:0 auto;background:#111827;color:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:9999;font-size:13px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <span style="flex:1;min-width:200px;line-height:1.4;">We use cookies to remember your quiz progress and improve product recommendations.</span>
+    <div style="display:flex;gap:8px;">
+      <button type="button" id="sm-consent-decline" style="background:transparent;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Decline</button>
+      <button type="button" id="sm-consent-accept" style="background:#fff;color:#111827;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Accept</button>
+    </div>
+  </div>
   <script>
     (function(){
       const quiz = ${quizJson};
       const shop = ${safeShop};
       const pageId = ${safePageId};
+      const pageSlug = ${JSON.stringify(String(page.slug || "")).replace(/</g, "\\u003c")};
       const root = document.getElementById("sm-lp-quiz");
       const S = { i: 0, h: [], a: {}, ld: false, res: null, bn: [], err: "" };
       const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const vid = g => { const m = String(g || "").match(/(\\d+)$/); return m ? Number(m[1]) : null; };
 
+      function hasConsent() {
+        try {
+          const choice = localStorage.getItem("sm_consent");
+          if (choice === "declined") return false;
+          if (choice !== "accepted") return false;
+          const cp = window.Shopify && window.Shopify.customerPrivacy;
+          if (cp && typeof cp.analyticsProcessingAllowed === "function") return cp.analyticsProcessingAllowed();
+          return true;
+        } catch (_) { return false; }
+      }
       function getSid() {
+        if (!hasConsent()) return "";
         try {
           let s = localStorage.getItem("sm_anon_sid");
-          if (!s) { s = "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8); localStorage.setItem("sm_anon_sid", s); }
+          if (!s) {
+            const m = document.cookie.match(/(?:^|; )sm_anon_sid=([^;]+)/);
+            if (m) s = decodeURIComponent(m[1]);
+          }
+          if (!s) {
+            s = "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+            localStorage.setItem("sm_anon_sid", s);
+            document.cookie = "sm_anon_sid=" + encodeURIComponent(s) + "; path=/; max-age=2592000; SameSite=Lax";
+          }
           return s;
         } catch (_) { return "sm_" + Date.now(); }
       }
-      function hasConsent() {
-        try {
-          const cp = window.Shopify && window.Shopify.customerPrivacy;
-          if (cp && typeof cp.analyticsProcessingAllowed === "function") return cp.analyticsProcessingAllowed();
-        } catch (_) {}
-        return true;
-      }
       function getUtm() {
+        if (!hasConsent()) return { utmSource: "", utmMedium: "", utmCampaign: "", landingPageSlug: pageSlug };
         try {
+          const saved = localStorage.getItem("sm_utm");
+          if (saved) return JSON.parse(saved);
           const p = new URLSearchParams(window.location.search);
-          return { utmSource: p.get("utm_source") || "", utmMedium: p.get("utm_medium") || "", utmCampaign: p.get("utm_campaign") || "" };
-        } catch (_) { return {}; }
+          const utm = {
+            utmSource: p.get("utm_source") || "",
+            utmMedium: p.get("utm_medium") || "",
+            utmCampaign: p.get("utm_campaign") || "",
+            landingPageSlug: pageSlug
+          };
+          localStorage.setItem("sm_utm", JSON.stringify(utm));
+          return utm;
+        } catch (_) { return { landingPageSlug: pageSlug }; }
       }
       function trackAnalytics(eventType, extra) {
         try {
           if (!hasConsent()) return;
-          fetch("/apps/shopmatch/track?shop=" + encodeURIComponent(shop), {
+          const sid = getSid();
+          if (!sid) return;
+          const payload = Object.assign(
+            {
+              session_id: sid,
+              sessionId: sid,
+              event_name: eventType,
+              eventType: eventType,
+              quizId: quiz._id,
+              landingPageId: pageId,
+              landingPageSlug: pageSlug,
+              occurred_at: new Date().toISOString()
+            },
+            getUtm(),
+            extra || {}
+          );
+          if (localStorage.getItem("smDebug") === "1") {
+            console.log("[ShopMatch Track]", eventType, payload);
+          }
+          const url = "/apps/shopmatch/track?shop=" + encodeURIComponent(shop);
+          const body = JSON.stringify(payload);
+          if (navigator.sendBeacon) {
+            const blob = new Blob([body], { type: "application/json" });
+            if (navigator.sendBeacon(url, blob)) return;
+          }
+          fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(Object.assign({ sessionId: getSid(), eventType: eventType, quizId: quiz._id, landingPageId: pageId }, getUtm(), extra || {}))
+            body: body,
+            keepalive: true
           }).catch(function(){});
         } catch (_) {}
       }
@@ -152,12 +207,23 @@ export function renderLandingPageHtml({ page, shop }) {
           const r = await fetch("/cart/add.js", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items, attributes: { _shopmatch_session: getSid(), _shopmatch_quiz: String(quiz._id || ""), _shopmatch_lp: String(pageId || "") } })
+            body: JSON.stringify({ items })
           });
           if (!r.ok) throw 0;
+          await fetch("/cart/update.js", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              attributes: {
+                _sm_session: getSid(),
+                _sm_landing: String(pageId || ""),
+                _sm_quiz: String(quiz._id || "")
+              }
+            })
+          }).catch(function(){});
           btn.textContent = "Added ✓";
           track("add_to_cart");
-          trackAnalytics(isBundle ? "bundle_add_to_cart" : "add_to_cart", {});
+          trackAnalytics("add_to_cart", { productIds: vids.map(String) });
         } catch (_) { btn.textContent = "Try Again"; btn.disabled = false; }
       }
 
@@ -246,11 +312,10 @@ export function renderLandingPageHtml({ page, shop }) {
             const cur = Array.isArray(S.a[q.id]) ? S.a[q.id] : [];
             S.a[q.id] = cur.includes(val) ? cur.filter(x => x !== val) : [...cur, val];
             render();
-      trackAnalytics("page_view", {});
-      trackAnalytics("quiz_start", {});
             return;
           }
           S.a[q.id] = val;
+          trackAnalytics("question_answered", { questionId: q.id, answerValue: String(val) });
           if (o.nextQuestionId) {
             const j = qs.findIndex(x => x.id === o.nextQuestionId);
             if (j !== -1) { S.h.push(S.i); S.i = j; render(); return; }
@@ -259,8 +324,28 @@ export function renderLandingPageHtml({ page, shop }) {
         });
       }
       render();
-      trackAnalytics("page_view", {});
-      trackAnalytics("quiz_start", {});
+      (function initConsent() {
+        try {
+          const banner = document.getElementById("sm-consent-banner");
+          const choice = localStorage.getItem("sm_consent");
+          if (!choice && banner) {
+            banner.style.display = "flex";
+            document.getElementById("sm-consent-accept").onclick = function() {
+              localStorage.setItem("sm_consent", "accepted");
+              banner.style.display = "none";
+              trackAnalytics("page_view", {});
+              trackAnalytics("quiz_started", {});
+            };
+            document.getElementById("sm-consent-decline").onclick = function() {
+              localStorage.setItem("sm_consent", "declined");
+              banner.style.display = "none";
+            };
+          } else if (choice === "accepted") {
+            trackAnalytics("page_view", {});
+            trackAnalytics("quiz_started", {});
+          }
+        } catch (_) {}
+      })();
     })();
   </script>
 </body>
