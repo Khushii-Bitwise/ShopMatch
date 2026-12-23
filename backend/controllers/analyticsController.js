@@ -43,13 +43,19 @@ const cancelOrRefundOrder = asyncHandler(async (req, res) => {
 });
 
 const seedDemo = asyncHandler(async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({ ok: false, error: "Forbidden in production" });
+  }
   const result = await analyticsService.seedDemoEvents(req.shopDomain);
-  res.json({ ok: true, ...result });
+  return res.json({ ok: true, ...result });
 });
 
 const clearDemo = asyncHandler(async (req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(403).json({ ok: false, error: "Forbidden in production" });
+  }
   const result = await analyticsService.clearDemoEvents(req.shopDomain);
-  res.json({ ok: true, ...result });
+  return res.json({ ok: true, ...result });
 });
 
 module.exports = {

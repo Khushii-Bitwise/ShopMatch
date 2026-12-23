@@ -38,3 +38,17 @@ export function formatCommaList(list) {
 export function createId(prefix = "id") {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
+
+export function formatMoney(amount, currency = "USD") {
+  const num = Number(amount || 0);
+  const code = String(currency || "USD").toUpperCase();
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: code,
+      maximumFractionDigits: 2,
+    }).format(num);
+  } catch {
+    return `${code} ${num.toFixed(2)}`;
+  }
+}

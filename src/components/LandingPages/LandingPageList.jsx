@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { formatMoney } from "../../utils/helpers";
 
 const SOURCE_LABELS = {
   facebook: "Facebook",
@@ -78,7 +79,7 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
                     {SOURCE_LABELS[page.campaignSource] || page.campaignSource}
                   </s-badge>
                   <s-text tone="subdued" title="Unique Views (legacy views) • Quiz completions • Orders • Revenue • Conversion rate">
-                    {page.uniqueViews || 0} views{page.views ? ` (${page.views} total)` : ""} • {page.quizCompletions || 0} done • {page.orders || 0} orders • ₹{Number(page.revenue || 0).toLocaleString("en-IN")} • {page.conversionRate || 0}% CVR
+                    {page.uniqueViews || 0} views{page.views ? ` (${page.views} total)` : ""} • {page.quizCompletions || 0} done • {page.orders || 0} orders • {formatMoney(page.revenue || 0, page.currency)} • {page.conversionRate || 0}% CVR
                   </s-text>
                 </s-stack>
 
@@ -114,7 +115,11 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
             <s-table-header listSlot="primary">Page Title</s-table-header>
             <s-table-header>Source</s-table-header>
             <s-table-header>Linked Quiz</s-table-header>
-            <s-table-header title="Unique Views / Quiz Completions / Orders / Revenue / Conversion Rate">Performance (Views / Done / Orders / Rev / CVR)</s-table-header>
+            <s-table-header>Views</s-table-header>
+            <s-table-header>Done</s-table-header>
+            <s-table-header>Orders</s-table-header>
+            <s-table-header>Revenue</s-table-header>
+            <s-table-header>CVR</s-table-header>
             <s-table-header>Status</s-table-header>
             <s-table-header>Actions</s-table-header>
           </s-table-header-row>
@@ -131,20 +136,21 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
                 </s-table-cell>
                 <s-table-cell>{page.quizId?.title || "—"}</s-table-cell>
                 <s-table-cell>
-                  <span title="Unique Views (legacy total) / Quiz Completions / Orders / Revenue / Conversion Rate">
-                    {page.uniqueViews || 0}{page.views ? ` (${page.views})` : ""} / {page.quizCompletions || 0} / {page.orders || 0} / ₹{Number(page.revenue || 0).toLocaleString("en-IN")} / {page.conversionRate || 0}%
+                  <span title={page.views ? `Legacy total: ${page.views}` : "Unique views"}>
+                    {page.uniqueViews || 0}
                   </span>
                 </s-table-cell>
+                <s-table-cell>{page.quizCompletions || 0}</s-table-cell>
+                <s-table-cell>{page.orders || 0}</s-table-cell>
+                <s-table-cell>{formatMoney(page.revenue || 0, page.currency)}</s-table-cell>
+                <s-table-cell>{page.conversionRate || 0}%</s-table-cell>
                 <s-table-cell>
                   <s-badge tone={page.isActive ? "success" : "neutral"}>
                     {page.isActive ? "Active" : "Draft"}
                   </s-badge>
                 </s-table-cell>
                 <s-table-cell>
-                  <s-stack direction="inline" gap="small-100">
-                    <s-button variant="secondary" onClick={() => handleCopy(page)}>
-                      {copiedId === page._id ? "Copied!" : "Copy Ad URL"}
-                    </s-button>
+                  <s-stack direction="inline" gap="small-100" alignItems="center">
                     <s-button
                       variant="secondary"
                       href={getCampaignUrl(page, false)}
@@ -152,10 +158,13 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
                     >
                       Preview
                     </s-button>
+                    <s-button variant="secondary" onClick={() => handleCopy(page)}>
+                      {copiedId === page._id ? "Copied!" : "Copy Ad URL"}
+                    </s-button>
                     <s-button variant="secondary" onClick={() => onEdit(page)}>
                       Edit
                     </s-button>
-                    <s-button tone="critical" onClick={() => onDelete(page)}>
+                    <s-button variant="secondary" tone="critical" onClick={() => onDelete(page)}>
                       Delete
                     </s-button>
                   </s-stack>

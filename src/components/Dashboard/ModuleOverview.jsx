@@ -1,4 +1,11 @@
-export default function ModuleOverview({ quizzes = [], themeEmbedUrl = "", onNavigate }) {
+export default function ModuleOverview({
+  quizzes = [],
+  themeEmbedUrl = "",
+  onNavigate,
+  activeBundleCount = 0,
+  activeQuizCount = 0,
+  productCount = 0,
+}) {
   const total = quizzes.length || 1;
   const finderCount = quizzes.filter((q) => q.type === "product_finder").length;
   const giftCount = quizzes.filter((q) => q.type === "gift_finder").length;
@@ -17,11 +24,15 @@ export default function ModuleOverview({ quizzes = [], themeEmbedUrl = "", onNav
           <s-stack direction="block" gap="small-100">
             <s-stack direction="inline" justifyContent="space-between" alignItems="center">
               <s-text>Catalog Sync &amp; Tags</s-text>
-              <s-badge tone="success">Active</s-badge>
+              <s-badge tone={productCount > 0 ? "success" : "neutral"}>
+                {productCount > 0 ? "Active" : "Inactive"}
+              </s-badge>
             </s-stack>
             <s-stack direction="inline" justifyContent="space-between" alignItems="center">
               <s-text>Interactive Quiz Builder</s-text>
-              <s-badge tone="success">Active</s-badge>
+              <s-badge tone={activeQuizCount > 0 ? "success" : "neutral"}>
+                {activeQuizCount > 0 ? "Active" : "Inactive"}
+              </s-badge>
             </s-stack>
             <s-stack direction="inline" justifyContent="space-between" alignItems="center">
               <s-text>Product Match Score</s-text>
@@ -37,7 +48,9 @@ export default function ModuleOverview({ quizzes = [], themeEmbedUrl = "", onNav
             </s-stack>
             <s-stack direction="inline" justifyContent="space-between" alignItems="center">
               <s-text>Bundle Builder</s-text>
-              <s-badge tone="success">Active</s-badge>
+              <s-badge tone={activeBundleCount > 0 ? "success" : "neutral"}>
+                {activeBundleCount > 0 ? "Active" : "Inactive"}
+              </s-badge>
             </s-stack>
             <s-stack direction="inline" justifyContent="space-between" alignItems="center">
               <s-text>Marketing Landing Pages</s-text>

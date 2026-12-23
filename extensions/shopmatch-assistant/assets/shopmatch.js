@@ -86,7 +86,7 @@ function close(){S.open=0;const b=$("sm-assistant-backdrop");if(b)b.remove();}
 
 function mountBtn(){
   if($("sm-assistant-launcher"))return;
-  const b=document.createElement("button");b.id="sm-assistant-launcher";b.type="button";b.className=`sm-launcher sm-launcher--${pos}`;b.style.backgroundColor=col;b.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>${esc(lbl)}</span>`;b.onclick=open;document.body.appendChild(b);
+  const b=document.createElement("button");b.id="sm-assistant-launcher";b.type="button";b.className=`sm-launcher sm-launcher--${pos}`;b.style.backgroundColor=col;b.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>${esc(lbl)}</span>`;b.onclick=open;document.body.appendChild(b);applyStorefrontSettings();
 }
 
 function cmpHtml(){
@@ -209,7 +209,59 @@ function draw(keepScroll){
   bd.querySelectorAll(".sm-cmp-cb").forEach(cb=>cb.onchange=()=>{const id=cb.dataset.id;S.cmp=cb.checked?(S.cmp.includes(id)||S.cmp.length>=3?S.cmp:[...S.cmp,id]):S.cmp.filter(x=>x!==id);draw(true);});
   bd.querySelectorAll(".sm-atc").forEach(b=>b.onclick=()=>addCart(b.dataset.v,b,b.dataset.pid));
   bd.querySelectorAll(".sm-atc-bundle").forEach(b=>b.onclick=()=>addBundleCart(b.dataset.bv,b));
+  applyModalCfg();
+}
+
+function applyStorefrontSettings(){
+  fetch(`/apps/shopmatch/storefront-settings?shop=${encodeURIComponent(shop)}`)
+    .then(res=>res.ok?res.json():null)
+    .then(data=>{
+      const cfg=data&&data.settings;
+      if(!cfg)return;
+      const b=$("sm-assistant-launcher");
+      if(!b)return;
+      if(cfg.launcherPosition){
+        b.classList.remove("sm-launcher--left","sm-launcher--right");
+        b.classList.add(cfg.launcherPosition==="bottom-left"?"sm-launcher--left":"sm-launcher--right");
+      }
+      if(cfg.cornerStyle){
+        b.style.borderRadius=cfg.cornerStyle==="sharp"?"4px":cfg.cornerStyle==="pill"?"9999px":"10px";
+      }
+      if(cfg.buttonBgColor)b.style.backgroundColor=cfg.buttonBgColor;
+      if(cfg.buttonTextColor)b.style.color=cfg.buttonTextColor;
+      S.cfg=cfg;
+      applyModalCfg();
+      const iconSvg=cfg.showButtonIcon===false?"":`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+      b.innerHTML=`${iconSvg}<span>${esc(cfg.buttonText||lbl)}</span>`;
+    })
+    .catch(()=>{});
+}
+
+function applyModalCfg(){
+  const cfg=S.cfg;if(!cfg)return;
+  const md=$("sm-assistant-backdrop");
+  if(md){
+    const modal=md.querySelector(".sm-modal");
+    if(modal&&cfg.modalBgColor)modal.style.backgroundColor=cfg.modalBgColor;
+    if(modal&&cfg.modalTextColor)modal.style.color=cfg.modalTextColor;
+    const hd=md.querySelector(".sm-header");
+    if(hd&&cfg.headerBgColor)hd.style.backgroundColor=cfg.headerBgColor;
+    if(hd&&cfg.headerTextColor)hd.style.color=cfg.headerTextColor;
+    const tl=md.querySelector(".sm-title");if(tl&&cfg.headerTitle)tl.textContent=cfg.headerTitle;
+    const tb=md.querySelector(".sm-tabs");if(tb&&cfg.tabBgColor)tb.style.backgroundColor=cfg.tabBgColor;
+    const ta=md.querySelector(".sm-tab--active");if(ta&&cfg.tabActiveBgColor)ta.style.backgroundColor=cfg.tabActiveBgColor;
+    const sb=md.querySelector(".sm-subtitle");if(sb)sb.style.display=cfg.showSubtitle===false?"none":"";
+    const pt=md.querySelector(".sm-progress-track");if(pt)pt.style.display=cfg.showProgress===false?"none":"";
+    const pf=md.querySelector(".sm-progress-fill");if(pf&&cfg.accentColor)pf.style.backgroundColor=cfg.accentColor;
+    if(cfg.accentColor)md.querySelectorAll(".sm-btn-primary").forEach(el=>el.style.backgroundColor=cfg.accentColor);
+    md.querySelectorAll(".sm-option-btn").forEach(el=>{
+      if(cfg.optionBgColor)el.style.backgroundColor=cfg.optionBgColor;
+      if(cfg.optionBorderColor)el.style.borderColor=cfg.optionBorderColor;
+      if(cfg.modalTextColor)el.style.color=cfg.modalTextColor;
+    });
+  }
 }
 
 loadQuizzes();
+applyStorefrontSettings();
 })();

@@ -54,12 +54,27 @@ export default function LandingPageForm({
   const [isActive, setIsActive] = useState(
     initialPage?.isActive !== undefined ? initialPage.isActive : true
   );
-  const [heroImageError, setHeroImageError] = useState("");
-  const [slugError, setSlugError] = useState("");
+  const [heroImageError, setHeroImageError] = useState(() =>
+    initialPage?.heroImageUrl && !isValidHeroImageUrl(initialPage.heroImageUrl)
+      ? "Hero image URL must start with https:// and be a .jpg, .jpeg, .png, .webp, .gif, or cdn.shopify.com URL."
+      : ""
+  );
+  const [slugError, setSlugError] = useState(() => {
+    if (!initialPage?._id) return "";
+    const s = slugify(initialPage.slug || "");
+    return !s || s.length < 3 || !/^[a-z0-9-]+$/.test(s)
+      ? "Slug must be at least 3 characters (a-z, 0-9, hyphen)."
+      : "";
+  });
 
   const effectiveSlug = slugify(slug || title);
   const slugChanged = isEditing && Boolean(initialPage?.slug) && effectiveSlug !== initialPage.slug;
-  const canSave = Boolean(title.trim()) && Boolean(headline.trim()) && Boolean(quizId);
+  const canSave =
+    Boolean(title.trim()) &&
+    Boolean(headline.trim()) &&
+    Boolean(quizId) &&
+    !heroImageError &&
+    !slugError;
 
   const initialSnapshot = useMemo(
     () =>

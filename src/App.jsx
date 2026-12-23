@@ -1,4 +1,6 @@
 import { Route, Routes, useNavigate } from "react-router";
+import { PolarisVizProvider } from "@shopify/polaris-viz";
+import "@shopify/polaris-viz/build/esm/styles.css";
 import { useShopMatchApi } from "./hooks/useShopMatchApi";
 import Dashboard from "./pages/Dashboard";
 import Catalog from "./pages/Catalog";
@@ -8,6 +10,7 @@ import Bundles from "./pages/Bundles";
 import LandingPages from "./pages/LandingPages";
 import Analytics from "./pages/Analytics";
 import AssistantPreview from "./pages/AssistantPreview";
+import Customization from "./pages/Customization";
 
 export default function ShopMatchApp({
   apiKey,
@@ -44,9 +47,11 @@ export default function ShopMatchApp({
   const previewElement = (
     <AssistantPreview api={api} onNavigate={navigate} themeEmbedUrl={themeEmbedUrl} />
   );
+  const customizationElement = <Customization api={api} onNavigate={navigate} />;
 
   return (
-    <Routes>
+    <PolarisVizProvider>
+      <Routes>
       <Route
         index
         element={
@@ -66,6 +71,7 @@ export default function ShopMatchApp({
       <Route path="landing-pages" element={landingPagesElement} />
       <Route path="analytics" element={analyticsElement} />
       <Route path="preview" element={previewElement} />
+      <Route path="customization" element={customizationElement} />
       <Route
         path="/app"
         element={
@@ -82,7 +88,9 @@ export default function ShopMatchApp({
       <Route path="/app/catalog/:id" element={productEditElement} />
       <Route path="/app/quizzes" element={quizElement} />
       <Route path="/app/preview" element={previewElement} />
+      <Route path="/app/customization" element={customizationElement} />
       <Route path="*" element={<Dashboard api={api} onNavigate={navigate} />} />
     </Routes>
+    </PolarisVizProvider>
   );
 }

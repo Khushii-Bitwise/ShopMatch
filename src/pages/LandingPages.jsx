@@ -91,7 +91,10 @@ export default function LandingPages({ api, shop, onNavigate }) {
   }
 
   return (
-    <s-page heading="Marketing Landing Pages">
+    <s-page
+      heading="Marketing Landing Pages"
+      subtitle="Create dedicated quiz landing pages for your ad campaigns."
+    >
       {!showForm ? (
         <s-button
           slot="primary-action"

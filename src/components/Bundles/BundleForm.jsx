@@ -136,12 +136,6 @@ export default function BundleForm({
   return (
     <s-section heading={isEditing ? `Edit Bundle: ${initialBundle.title}` : "Create New Bundle"}>
       <s-stack direction="block" gap="large">
-        <s-stack direction="inline" justifyContent="end" gap="small-100">
-          <s-button onClick={onCancel}>Cancel</s-button>
-          <s-button variant="primary" disabled={saving || !canSave} onClick={handleSubmit}>
-            {saving ? "Saving..." : "Save Bundle"}
-          </s-button>
-        </s-stack>
         <s-text-field
           label="Bundle Title"
           autocomplete="off"

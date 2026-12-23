@@ -87,7 +87,7 @@ export function renderLandingPageHtml({ page, shop }) {
     <div id="sm-lp-quiz" class="sm-lp-card"></div>
   </div>
   <div id="sm-consent-banner" style="display:none;position:fixed;bottom:16px;left:16px;right:16px;max-width:520px;margin:0 auto;background:#111827;color:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:9999;font-size:13px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-    <span style="flex:1;min-width:200px;line-height:1.4;">We use cookies to remember your quiz progress and improve product recommendations.</span>
+    <span style="flex:1;min-width:200px;line-height:1.4;">We use cookies to remember your quiz progress and measure which recommendations work.</span>
     <div style="display:flex;gap:8px;">
       <button type="button" id="sm-consent-decline" style="background:transparent;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Decline</button>
       <button type="button" id="sm-consent-accept" style="background:#fff;color:#111827;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Accept</button>

@@ -1,7 +1,6 @@
 const LandingPage = require("../models/LandingPage");
 const Quiz = require("../models/Quiz");
-const AnalyticsEvent = require("../models/AnalyticsEvent");
-const OrderAttribution = require("../models/OrderAttribution");
+const analyticsService = require("./analyticsService");
 
 function slugify(text) {
   return String(text || "")
@@ -12,77 +11,7 @@ function slugify(text) {
 }
 
 async function listLandingPages(shopDomain) {
-  const [pages, eventStats, orderStats] = await Promise.all([
-    LandingPage.find({ shopDomain })
-      .populate("quizId", "title type isActive")
-      .sort({ updatedAt: -1 })
-      .lean(),
-    AnalyticsEvent.aggregate([
-      {
-        $match: {
-          shopDomain,
-          landingPageId: { $ne: null },
-          eventType: { $in: ["page_view", "quiz_completed", "quiz_complete"] },
-        },
-      },
-      {
-        $group: {
-          _id: { landingPageId: "$landingPageId", eventType: "$eventType" },
-          sessions: { $addToSet: "$sessionId" },
-        },
-      },
-      {
-        $project: {
-          landingPageId: "$_id.landingPageId",
-          eventType: "$_id.eventType",
-          uniqueCount: { $size: "$sessions" },
-        },
-      },
-    ]),
-    OrderAttribution.aggregate([
-      { $match: { shopDomain, landingPageId: { $ne: null } } },
-      {
-        $group: {
-          _id: "$landingPageId",
-          orders: { $sum: 1 },
-          revenue: { $sum: "$revenue" },
-        },
-      },
-    ]),
-  ]);
-
-  const evMap = new Map();
-  for (const row of eventStats) {
-    const id = String(row.landingPageId);
-    if (!evMap.has(id)) evMap.set(id, { uniqueViews: 0, quizCompletions: 0 });
-    const entry = evMap.get(id);
-    if (row.eventType === "page_view") entry.uniqueViews += row.uniqueCount;
-    else entry.quizCompletions += row.uniqueCount;
-  }
-
-  const ordMap = new Map();
-  for (const row of orderStats) {
-    ordMap.set(String(row._id), {
-      orders: row.orders || 0,
-      revenue: Math.round((row.revenue || 0) * 100) / 100,
-    });
-  }
-
-  return pages.map((page) => {
-    const id = String(page._id);
-    const ev = evMap.get(id) || { uniqueViews: 0, quizCompletions: 0 };
-    const ord = ordMap.get(id) || { orders: 0, revenue: 0 };
-    const denom = ev.uniqueViews > 0 ? ev.uniqueViews : Number(page.views || 0);
-    const conversionRate = denom > 0 ? Math.round((ord.orders / denom) * 1000) / 10 : 0;
-    return {
-      ...page,
-      uniqueViews: ev.uniqueViews,
-      quizCompletions: ev.quizCompletions,
-      orders: ord.orders,
-      revenue: ord.revenue,
-      conversionRate,
-    };
-  });
+  return analyticsService.getLandingPagePerformance(shopDomain);
 }
 
 async function getLandingPageById(shopDomain, id) {

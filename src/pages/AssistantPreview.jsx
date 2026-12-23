@@ -9,6 +9,7 @@ const QUIZ_TYPE_LABELS = {
   product_finder: "Product Finder",
   gift_finder: "Smart Gift Finder",
   compatibility: "Compatibility Checker",
+  multi_choice: "Multiple choice",
 };
 
 const QUIZZES_PER_PAGE = 5;

@@ -170,6 +170,7 @@ export default function App() {
         <s-link href="/app/landing-pages">Landing Pages</s-link>
         <s-link href="/app/analytics">Analytics</s-link>
         <s-link href="/app/preview">Assistant Preview</s-link>
+        <s-link href="/app/customization">Customization</s-link>
       </s-app-nav>
       <ShopMatchApp
         apiKey={apiKey}

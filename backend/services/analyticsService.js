@@ -230,13 +230,17 @@ async function getSummary(shopDomain, { days = "30", startDate, endDate } = {}) 
     return lpStats.get(key);
   };
 
+  const purchasedSessions = new Set();
+  const seenOrderIds = new Set();
+  const clickedCounts = new Map();
+
   for (const ev of events) {
-    if (ev.eventType === "quiz_start") {
+    if (ev.eventType === "quiz_start" || ev.eventType === "quiz_started") {
       starts.add(ev.sessionId);
     } else if (ev.eventType === "question_answered") {
       if (!q1Sessions.has(ev.sessionId)) q1Sessions.add(ev.sessionId);
       else q2Sessions.add(ev.sessionId);
-    } else if (ev.eventType === "quiz_complete") {
+    } else if (ev.eventType === "quiz_complete" || ev.eventType === "quiz_completed") {
       completions.add(ev.sessionId);
       if (ev.landingPageId) ensureLp(ev.landingPageId).completions += 1;
 
@@ -250,17 +254,27 @@ async function getSummary(shopDomain, { days = "30", startDate, endDate } = {}) 
         if (key) tagCounts.set(key, (tagCounts.get(key) || 0) + 1);
       }
       for (const o of prefs.occasions || []) {
-        const key = String(o).trim();
-        if (key) occasionCounts.set(key, (occasionCounts.get(key) || 0) + 1);
+        const raw = String(o).trim();
+        if (raw) {
+          const cap = raw.charAt(0).toUpperCase() + raw.slice(1);
+          occasionCounts.set(cap, (occasionCounts.get(cap) || 0) + 1);
+        }
       }
-      if (prefs.minPrice !== null && prefs.minPrice !== undefined || prefs.maxPrice !== null && prefs.maxPrice !== undefined) {
-        const label = `${prefs.minPrice ?? 0} - ${prefs.maxPrice ?? "Any"}`;
-        budgetCounts.set(label, (budgetCounts.get(label) || 0) + 1);
+      if ((prefs.minPrice !== null && prefs.minPrice !== undefined) || (prefs.maxPrice !== null && prefs.maxPrice !== undefined)) {
+        const maxP = Number(prefs.maxPrice ?? prefs.minPrice ?? 0);
+        const bucket = maxP <= 25 ? "0-25" : maxP <= 50 ? "25-50" : "50+";
+        budgetCounts.set(bucket, (budgetCounts.get(bucket) || 0) + 1);
       }
+    } else if (ev.eventType === "product_clicked") {
+      const pid = ev.productId || (ev.productIds && ev.productIds[0]);
+      if (pid) clickedCounts.set(String(pid), (clickedCounts.get(String(pid)) || 0) + 1);
     } else if (ev.eventType === "add_to_cart" || ev.eventType === "bundle_add_to_cart") {
       addToCartCount += 1;
       atcSessions.add(ev.sessionId);
-    } else if (ev.eventType === "order_attributed" && ev.orderStatus === "paid") {
+    } else if ((ev.eventType === "order_attributed" || ev.eventType === "order_placed") && ev.orderStatus !== "cancelled") {
+      if (ev.orderId && seenOrderIds.has(ev.orderId)) continue;
+      if (ev.orderId) seenOrderIds.add(ev.orderId);
+      purchasedSessions.add(ev.sessionId);
       attributedOrders += 1;
       attributedRevenue += Number(ev.revenue) || 0;
       if (ev.landingPageId) {
@@ -271,11 +285,19 @@ async function getSummary(shopDomain, { days = "30", startDate, endDate } = {}) 
     }
   }
 
-  const quizStarts = starts.size;
-  const quizCompletions = completions.size;
-  const completionRate = quizStarts > 0 ? Math.round((quizCompletions / quizStarts) * 100) : 0;
+  // Item 1: Every funnel step = unique sessions that reached that step OR any later step
+  const fPurchasedSet = new Set(purchasedSessions);
+  const fAtcSet = new Set([...atcSessions, ...fPurchasedSet]);
+  const fCompletedSet = new Set([...completions, ...fAtcSet]);
+  const fQ2Set = new Set([...q2Sessions, ...fCompletedSet]);
+  const fQ1Set = new Set([...q1Sessions, ...fQ2Set]);
+  const fStartedSet = new Set([...starts, ...fQ1Set]);
+
+  const quizStarts = fStartedSet.size;
+  const quizCompletions = fCompletedSet.size;
+  const completionRate = quizStarts > 0 ? Math.min(100, Math.round((quizCompletions / quizStarts) * 100)) : 0;
   const conversionRate =
-    quizCompletions > 0 ? Math.round((attributedOrders / quizCompletions) * 100) : 0;
+    quizStarts > 0 ? Math.min(100, Math.round((attributedOrders / quizStarts) * 100)) : 0;
 
   const topProductIds = Array.from(productRecCounts.entries())
     .sort((a, b) => b[1] - a[1])
@@ -298,6 +320,8 @@ async function getSummary(shopDomain, { days = "30", startDate, endDate } = {}) 
       price: doc?.price ?? 0,
       currency: doc?.currency || "USD",
       recommendations: productRecCounts.get(id) || 0,
+      clicks: clickedCounts.get(id) || 0,
+      bought: 0,
     };
   });
 
@@ -315,45 +339,82 @@ async function getSummary(shopDomain, { days = "30", startDate, endDate } = {}) 
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
 
-  const landingPages = await LandingPage.find({ shopDomain }).sort({ updatedAt: -1 }).lean();
-  const campaignPerformance = landingPages.map((lp) => {
-    const s = lpStats.get(String(lp._id)) || { orders: 0, revenue: 0, completions: 0 };
-    const views = Number(lp.views || 0);
-    const done = Math.max(Number(lp.completions || 0), s.completions);
-    const orders = s.orders;
-    const revenue = Math.round(s.revenue * 100) / 100;
-    const convRate = views > 0 ? Math.round((orders / views) * 100) : 0;
+  const [campaignPerformance, shopProduct, qDropAgg, quizRevAgg] = await Promise.all([
+    getLandingPagePerformance(shopDomain),
+    Product.findOne({ shopDomain, currency: { $ne: "" } }).select("currency").lean(),
+    AnalyticsEvent.aggregate([
+      { $match: { ...filter, eventType: "question_answered", questionId: { $ne: "" } } },
+      { $group: { _id: { quizId: "$quizId", questionId: "$questionId" }, sessions: { $addToSet: "$sessionId" } } },
+      { $project: { quizId: "$_id.quizId", questionId: "$_id.questionId", reached: { $size: "$sessions" } } },
+      { $sort: { quizId: 1, reached: -1 } },
+    ]),
+    OrderAttribution.aggregate([
+      { $match: { shopDomain, quizId: { $ne: null } } },
+      { $group: { _id: "$quizId", orders: { $sum: 1 }, revenue: { $sum: "$revenue" } } },
+    ]),
+  ]);
+
+  const currency = shopProduct?.currency || "USD";
+
+  const quizIds = Array.from(new Set([
+    ...quizRevAgg.map((q) => String(q._id)),
+    ...qDropAgg.map((q) => String(q.quizId)).filter(Boolean),
+  ])).filter((id) => mongoose.Types.ObjectId.isValid(id));
+  const quizDocs = quizIds.length ? await Quiz.find({ _id: { $in: quizIds } }).select("title questions").lean() : [];
+  const quizMap = new Map(quizDocs.map((q) => [String(q._id), q]));
+
+  const questionDropOff = qDropAgg.map((row, idx) => {
+    const qDoc = quizMap.get(String(row.quizId));
+    const qObj = (qDoc?.questions || []).find((q) => q.id === row.questionId);
+    const prev = idx > 0 && String(qDropAgg[idx - 1].quizId) === String(row.quizId) ? qDropAgg[idx - 1].reached : row.reached;
+    const dropOffRate = prev > 0 ? Math.max(0, Math.round(((prev - row.reached) / prev) * 100)) : 0;
     return {
-      _id: lp._id,
-      title: lp.title,
-      campaignSource: lp.campaignSource,
-      views,
-      completions: done,
-      addToCarts: Number(lp.addToCarts || 0),
-      orders,
-      revenue,
-      conversionRate: convRate,
+      quizId: row.quizId ? String(row.quizId) : "",
+      quizTitle: qDoc?.title || "Quiz",
+      questionId: row.questionId,
+      questionText: qObj?.text || row.questionId,
+      reached: row.reached,
+      dropOffRate,
     };
   });
 
+  const revenueByQuiz = quizRevAgg.map((q) => ({
+    _id: String(q._id),
+    title: quizMap.get(String(q._id))?.title || "Quiz",
+    orders: q.orders || 0,
+    revenue: Math.round((q.revenue || 0) * 100) / 100,
+  }));
+
+  const directOrders = Math.max(0, attributedOrders - campaignPerformance.reduce((s, c) => s + (c.orders || 0), 0));
+  const directRevenue = Math.max(0, Math.round((attributedRevenue - campaignPerformance.reduce((s, c) => s + (c.revenue || 0), 0)) * 100) / 100);
+  const revenueByCampaign = directOrders > 0
+    ? [...campaignPerformance, { _id: "direct", title: "Direct / No campaign", orders: directOrders, revenue: directRevenue }]
+    : campaignPerformance;
+
   return {
+    isDev: process.env.NODE_ENV !== "production",
+    currency,
     kpis: {
       quizStarts,
       quizCompletions,
       completionRate,
-      addToCarts: addToCartCount,
+      addToCarts: fAtcSet.size,
       attributedOrders,
       attributedRevenue: Math.round(attributedRevenue * 100) / 100,
       conversionRate,
     },
     funnel: {
-      started: quizStarts,
-      q1: q1Sessions.size,
-      q2: q2Sessions.size,
-      completed: quizCompletions,
-      addToCart: atcSessions.size,
-      purchased: attributedOrders,
+      started: fStartedSet.size,
+      q1: fQ1Set.size,
+      q2: fQ2Set.size,
+      completed: fCompletedSet.size,
+      addToCart: fAtcSet.size,
+      purchased: fPurchasedSet.size,
     },
+    questionDropOff,
+    revenueByCampaign,
+    revenueByQuiz,
+    revenueByProduct: topProducts,
     topProducts,
     topPreferences,
     campaignPerformance,
@@ -402,6 +463,87 @@ async function exportCsv(shopDomain, { days = "30" } = {}) {
   return [header, ...rows].join("\n");
 }
 
+async function getLandingPagePerformance(shopDomain) {
+  const [pages, eventStats, orderStats] = await Promise.all([
+    LandingPage.find({ shopDomain })
+      .populate("quizId", "title type isActive")
+      .sort({ updatedAt: -1 })
+      .lean(),
+    AnalyticsEvent.aggregate([
+      {
+        $match: {
+          shopDomain,
+          landingPageId: { $ne: null },
+          eventType: { $in: ["page_view", "quiz_completed", "quiz_complete"] },
+        },
+      },
+      {
+        $group: {
+          _id: { landingPageId: "$landingPageId", eventType: "$eventType" },
+          sessions: { $addToSet: "$sessionId" },
+        },
+      },
+      {
+        $project: {
+          landingPageId: "$_id.landingPageId",
+          eventType: "$_id.eventType",
+          uniqueCount: { $size: "$sessions" },
+        },
+      },
+    ]),
+    OrderAttribution.aggregate([
+      { $match: { shopDomain, landingPageId: { $ne: null } } },
+      {
+        $group: {
+          _id: "$landingPageId",
+          orders: { $addToSet: "$orderId" },
+          revenue: { $sum: "$revenue" },
+        },
+      },
+      {
+        $project: {
+          orders: { $size: "$orders" },
+          revenue: 1,
+        },
+      },
+    ]),
+  ]);
+
+  const evMap = new Map();
+  for (const row of eventStats) {
+    const id = String(row.landingPageId);
+    if (!evMap.has(id)) evMap.set(id, { uniqueViews: 0, quizCompletions: 0 });
+    const entry = evMap.get(id);
+    if (row.eventType === "page_view") entry.uniqueViews += row.uniqueCount;
+    else entry.quizCompletions += row.uniqueCount;
+  }
+
+  const ordMap = new Map();
+  for (const row of orderStats) {
+    ordMap.set(String(row._id), {
+      orders: row.orders || 0,
+      revenue: Math.round((row.revenue || 0) * 100) / 100,
+    });
+  }
+
+  return pages.map((page) => {
+    const id = String(page._id);
+    const ev = evMap.get(id) || { uniqueViews: 0, quizCompletions: 0 };
+    const ord = ordMap.get(id) || { orders: 0, revenue: 0 };
+    const denom = ev.uniqueViews > 0 ? ev.uniqueViews : Number(page.views || 0);
+    const conversionRate = denom > 0 ? Math.min(100, Math.round((ord.orders / denom) * 1000) / 10) : 0;
+    return {
+      ...page,
+      uniqueViews: ev.uniqueViews,
+      completions: ev.quizCompletions,
+      quizCompletions: ev.quizCompletions,
+      orders: ord.orders,
+      revenue: ord.revenue,
+      conversionRate,
+    };
+  });
+}
+
 async function seedDemoEvents(shopDomain) {
   const [lp, quiz] = await Promise.all([
     LandingPage.findOne({ shopDomain }).lean(),
@@ -445,6 +587,7 @@ module.exports = {
   recordOrderAttribution,
   markOrderCancelledOrRefunded,
   getSummary,
+  getLandingPagePerformance,
   exportCsv,
   seedDemoEvents,
   clearDemoEvents,

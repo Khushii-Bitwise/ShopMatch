@@ -92,5 +92,13 @@ export function createApiClient({ shop } = {}) {
     },
     seedDemoAnalytics: () => request("/analytics/seed-demo", { method: "POST" }),
     clearDemoAnalytics: () => request("/analytics/clear-demo", { method: "POST" }),
+    getStorefrontSettings: () => request("/storefront-settings"),
+    updateStorefrontSettings: (settings) =>
+      request("/storefront-settings", {
+        method: "PUT",
+        body: JSON.stringify({ settings }),
+      }),
+    resetStorefrontSettings: () =>
+      request("/storefront-settings/reset", { method: "POST" }),
   };
 }

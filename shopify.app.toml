@@ -96,3 +96,6 @@ automatically_update_urls_on_dev = true
 url = "https://example.com/apps/shopmatch"
 subpath = "shopmatch"
 prefix = "apps"
+
+[network_access]
+allowed_sources = []
