@@ -91,13 +91,6 @@ export function renderLandingPageHtml({ page, shop }) {
     ${page.trustText ? `<div class="sm-lp-trust">${esc(page.trustText)}</div>` : ""}
     <div id="sm-lp-quiz" class="sm-lp-card"></div>
   </div>
-  <div id="sm-consent-banner" style="display:none;position:fixed;bottom:16px;left:16px;right:16px;max-width:520px;margin:0 auto;background:#111827;color:#fff;padding:14px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);z-index:9999;font-size:13px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-    <span style="flex:1;min-width:200px;line-height:1.4;">We use cookies to remember your quiz progress and measure which recommendations work.</span>
-    <div style="display:flex;gap:8px;">
-      <button type="button" id="sm-consent-decline" style="background:transparent;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Decline</button>
-      <button type="button" id="sm-consent-accept" style="background:#fff;color:#111827;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Accept</button>
-    </div>
-  </div>
   <div id="sm-cart-bar" class="sm-cart-bar" style="display:none;">
     <span id="sm-cart-msg" class="sm-cart-bar-msg">Added to cart</span>
     <div class="sm-cart-bar-actions">
@@ -116,37 +109,37 @@ export function renderLandingPageHtml({ page, shop }) {
       const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const vid = g => { const m = String(g || "").match(/(\\d+)$/); return m ? Number(m[1]) : null; };
 
-      function hasConsent() {
+      let memSid = "";
+      function canPersist() {
         try {
-          const choice = localStorage.getItem("sm_consent");
-          if (choice === "declined") return false;
-          if (choice !== "accepted") return false;
           const cp = window.Shopify && window.Shopify.customerPrivacy;
           if (cp && typeof cp.analyticsProcessingAllowed === "function") return cp.analyticsProcessingAllowed();
           return true;
         } catch (_) { return false; }
       }
       function getSid() {
-        if (!hasConsent()) return "";
+        if (memSid) return memSid;
         try {
-          let s = localStorage.getItem("sm_anon_sid");
-          if (!s) {
-            const m = document.cookie.match(/(?:^|; )sm_anon_sid=([^;]+)/);
-            if (m) s = decodeURIComponent(m[1]);
+          if (canPersist()) {
+            let s = localStorage.getItem("sm_anon_sid");
+            if (!s) {
+              const m = document.cookie.match(/(?:^|; )sm_anon_sid=([^;]+)/);
+              if (m) s = decodeURIComponent(m[1]);
+            }
+            if (!s) {
+              s = "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+              localStorage.setItem("sm_anon_sid", s);
+              document.cookie = "sm_anon_sid=" + encodeURIComponent(s) + "; path=/; max-age=2592000; SameSite=Lax";
+            }
+            memSid = s;
+            return s;
           }
-          if (!s) {
-            s = "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
-            localStorage.setItem("sm_anon_sid", s);
-            document.cookie = "sm_anon_sid=" + encodeURIComponent(s) + "; path=/; max-age=2592000; SameSite=Lax";
-          }
-          return s;
-        } catch (_) { return "sm_" + Date.now(); }
+        } catch (_) {}
+        memSid = "sm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        return memSid;
       }
       function getUtm() {
-        if (!hasConsent()) return { utmSource: "", utmMedium: "", utmCampaign: "", landingPageSlug: pageSlug };
         try {
-          const saved = localStorage.getItem("sm_utm");
-          if (saved) return JSON.parse(saved);
           const p = new URLSearchParams(window.location.search);
           const utm = {
             utmSource: p.get("utm_source") || "",
@@ -154,13 +147,19 @@ export function renderLandingPageHtml({ page, shop }) {
             utmCampaign: p.get("utm_campaign") || "",
             landingPageSlug: pageSlug
           };
-          localStorage.setItem("sm_utm", JSON.stringify(utm));
+          if (canPersist()) {
+            if (!utm.utmSource && !utm.utmMedium && !utm.utmCampaign) {
+              const saved = localStorage.getItem("sm_utm");
+              if (saved) return JSON.parse(saved);
+            } else {
+              localStorage.setItem("sm_utm", JSON.stringify(utm));
+            }
+          }
           return utm;
         } catch (_) { return { landingPageSlug: pageSlug }; }
       }
       function trackAnalytics(eventType, extra) {
         try {
-          if (!hasConsent()) return;
           const sid = getSid();
           if (!sid) return;
           const payload = Object.assign(
@@ -215,10 +214,9 @@ export function renderLandingPageHtml({ page, shop }) {
         try {
           const bar = document.getElementById("sm-cart-bar");
           const msg = document.getElementById("sm-cart-msg");
-          const banner = document.getElementById("sm-consent-banner");
           if (!bar) return;
           if (msg) msg.textContent = count > 1 ? count + " items added to cart" : "Added to cart";
-          bar.style.bottom = (banner && banner.style.display !== "none") ? "84px" : "16px";
+          bar.style.bottom = "16px";
           bar.style.display = "flex";
         } catch (_) {}
       }
@@ -349,28 +347,8 @@ export function renderLandingPageHtml({ page, shop }) {
         });
       }
       render();
-      (function initConsent() {
-        try {
-          const banner = document.getElementById("sm-consent-banner");
-          const choice = localStorage.getItem("sm_consent");
-          if (!choice && banner) {
-            banner.style.display = "flex";
-            document.getElementById("sm-consent-accept").onclick = function() {
-              localStorage.setItem("sm_consent", "accepted");
-              banner.style.display = "none";
-              trackAnalytics("page_view", {});
-              trackAnalytics("quiz_started", {});
-            };
-            document.getElementById("sm-consent-decline").onclick = function() {
-              localStorage.setItem("sm_consent", "declined");
-              banner.style.display = "none";
-            };
-          } else if (choice === "accepted") {
-            trackAnalytics("page_view", {});
-            trackAnalytics("quiz_started", {});
-          }
-        } catch (_) {}
-      })();
+      trackAnalytics("page_view", {});
+      trackAnalytics("quiz_started", {});
     })();
   </script>
 </body>
