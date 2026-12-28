@@ -68,6 +68,12 @@ export function renderLandingPageHtml({ page, shop }) {
     .sm-lp-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
     .sm-lp-badge--top { background: #16a34a; color: #ffffff; }
     .sm-lp-reasons { font-size: 12px; color: #475569; }
+    .sm-cart-bar { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 520px; margin: 0 auto; background: #111827; color: #ffffff; padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.22); z-index: 9998; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .sm-cart-bar-msg { font-size: 13px; font-weight: 600; }
+    .sm-cart-bar-actions { display: flex; gap: 8px; }
+    .sm-cart-bar-actions a { text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+    .sm-cart-bar-view { background: transparent; color: #ffffff; border: 1px solid #475569; }
+    .sm-cart-bar-checkout { background: #16a34a; color: #ffffff; border: none; }
   </style>
 </head>
 <body>
@@ -81,7 +87,6 @@ export function renderLandingPageHtml({ page, shop }) {
       ${page.heroImageUrl ? `<img class="sm-lp-hero-img" src="${esc(page.heroImageUrl)}" alt="" onerror="this.style.display='none'" />` : ""}
       <h1>${esc(page.headline || page.title)}</h1>
       ${page.subheadline ? `<p>${esc(page.subheadline)}</p>` : ""}
-      <button type="button" class="sm-lp-cta" onclick="document.getElementById('sm-lp-quiz').scrollIntoView({behavior:'smooth'})">${esc(page.ctaLabel || "Find My Match")}</button>
     </div>
     ${page.trustText ? `<div class="sm-lp-trust">${esc(page.trustText)}</div>` : ""}
     <div id="sm-lp-quiz" class="sm-lp-card"></div>
@@ -91,6 +96,13 @@ export function renderLandingPageHtml({ page, shop }) {
     <div style="display:flex;gap:8px;">
       <button type="button" id="sm-consent-decline" style="background:transparent;color:#cbd5e1;border:1px solid #475569;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;">Decline</button>
       <button type="button" id="sm-consent-accept" style="background:#fff;color:#111827;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;">Accept</button>
+    </div>
+  </div>
+  <div id="sm-cart-bar" class="sm-cart-bar" style="display:none;">
+    <span id="sm-cart-msg" class="sm-cart-bar-msg">Added to cart</span>
+    <div class="sm-cart-bar-actions">
+      <a href="/cart" class="sm-cart-bar-view">View Cart</a>
+      <a href="/checkout" class="sm-cart-bar-checkout">Checkout →</a>
     </div>
   </div>
   <script>
@@ -199,6 +211,18 @@ export function renderLandingPageHtml({ page, shop }) {
         } catch (_) {}
       }
 
+      function showCartBar(count) {
+        try {
+          const bar = document.getElementById("sm-cart-bar");
+          const msg = document.getElementById("sm-cart-msg");
+          const banner = document.getElementById("sm-consent-banner");
+          if (!bar) return;
+          if (msg) msg.textContent = count > 1 ? count + " items added to cart" : "Added to cart";
+          bar.style.bottom = (banner && banner.style.display !== "none") ? "84px" : "16px";
+          bar.style.display = "flex";
+        } catch (_) {}
+      }
+
       async function addCart(vids, btn, isBundle) {
         const items = vids.map(vid).filter(Boolean).map(id => ({ id, quantity: 1 }));
         if (!items.length) return;
@@ -222,6 +246,7 @@ export function renderLandingPageHtml({ page, shop }) {
             })
           }).catch(function(){});
           btn.textContent = "Added ✓";
+          showCartBar(items.length);
           track("add_to_cart");
           trackAnalytics("add_to_cart", { productIds: vids.map(String) });
         } catch (_) { btn.textContent = "Try Again"; btn.disabled = false; }

@@ -35,6 +35,7 @@ export default function LandingPageForm({
   const isEditing = Boolean(initialPage?._id);
   const [title, setTitle] = useState(initialPage?.title || "");
   const [slug, setSlug] = useState(initialPage?.slug || "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initialPage?.slug));
   const [campaignSource, setCampaignSource] = useState(
     initialPage?.campaignSource || "facebook"
   );
@@ -118,7 +119,7 @@ export default function LandingPageForm({
 
   function handleTitleChange(val) {
     setTitle(val);
-    if (!isEditing && !slug.trim()) {
+    if (!isEditing && !slugTouched) {
       setSlug(slugify(val));
     }
   }
@@ -216,6 +217,7 @@ export default function LandingPageForm({
             error={slugError || undefined}
             placeholder="e.g. instagram-audio-sale"
             onInput={(e) => {
+              setSlugTouched(true);
               setSlug(e.currentTarget.value);
               if (slugError) setSlugError("");
             }}
