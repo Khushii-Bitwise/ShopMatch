@@ -1,0 +1,45 @@
+.sm-lp-wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 48px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; }
+.sm-lp-wrap * { box-sizing: border-box; }
+.sm-lp-brand { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 14px; font-weight: 700; text-transform: capitalize; color: #0f172a; }
+.sm-lp-store-link { font-size: 12px; color: #475569; text-decoration: none; }
+.sm-lp-offer { background: #16a34a; color: #ffffff; text-align: center; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 14px; }
+.sm-lp-hero { background: #111827; color: #ffffff; border-radius: 16px; padding: 24px 20px; margin-bottom: 16px; }
+.sm-lp-hero-img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 12px; margin-bottom: 14px; }
+.sm-lp-pill { display: inline-block; background: rgba(255,255,255,0.14); color: #e2e8f0; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+.sm-lp-hero h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; color: #ffffff; }
+.sm-lp-hero p { margin: 0 0 16px; color: #cbd5e1; font-size: 15px; line-height: 1.5; }
+.sm-lp-cta { display: inline-block; background: #ffffff; color: #111827; border: none; border-radius: 10px; padding: 10px 18px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sm-lp-trust { text-align: center; font-size: 12px; font-weight: 600; color: #475569; margin: 0 0 16px; padding: 8px 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }
+.sm-lp-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05); }
+.sm-lp-progress { height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+.sm-lp-fill { height: 100%; background: #111827; transition: width 0.2s ease; }
+.sm-lp-step { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
+.sm-lp-q { font-size: 19px; font-weight: 700; margin: 0 0 14px; }
+.sm-lp-opts { display: flex; flex-direction: column; gap: 10px; }
+.sm-lp-opt { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 13px 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.sm-lp-opt:hover { border-color: #111827; background: #f8fafc; }
+.sm-lp-opt--sel { border: 2px solid #111827; background: #f1f5f9; }
+.sm-lp-dot { width: 16px; height: 16px; border-radius: 999px; border: 2px solid #94a3b8; display: inline-block; flex-shrink: 0; }
+.sm-lp-opt--sel .sm-lp-dot { border-color: #111827; background: #111827; }
+.sm-lp-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.sm-lp-btn { padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+.sm-lp-btn--pri { background: #111827; color: #ffffff; border-color: #111827; }
+.sm-lp-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sm-lp-input-row { display: flex; gap: 8px; margin-top: 8px; }
+.sm-lp-input { flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; }
+.sm-lp-res { display: flex; flex-direction: column; gap: 12px; }
+.sm-lp-prod { display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; flex-wrap: wrap; }
+.sm-lp-prod--top { border-color: #16a34a; background: #f0fdf4; }
+.sm-lp-img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: #f1f5f9; }
+.sm-lp-info { flex: 1; min-width: 180px; }
+.sm-lp-title { font-weight: 700; font-size: 15px; color: #0f172a; text-decoration: none; }
+.sm-lp-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+.sm-lp-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
+.sm-lp-badge--top { background: #16a34a; color: #ffffff; }
+.sm-lp-reasons { font-size: 12px; color: #475569; }
+.sm-cart-bar { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 520px; margin: 0 auto; background: #111827; color: #ffffff; padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.22); z-index: 9998; display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sm-cart-bar-msg { font-size: 13px; font-weight: 600; }
+.sm-cart-bar-actions { display: flex; gap: 8px; }
+.sm-cart-bar-actions a { text-decoration: none; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+.sm-cart-bar-view { background: transparent; color: #ffffff; border: 1px solid #475569; }
+.sm-cart-bar-checkout { background: #16a34a; color: #ffffff; border: none; }

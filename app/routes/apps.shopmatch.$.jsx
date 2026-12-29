@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { authenticate } from "../shopify.server";
-import { renderLandingPageHtml } from "../landingPageRenderer.server";
+import { renderLandingPageHtml } from "../../backend/services/landingPageRenderer";
 
 function getBackendUrl() {
   // eslint-disable-next-line no-undef
@@ -14,6 +16,25 @@ export const loader = async ({ request, params }) => {
 
   if (!shop) {
     return Response.json({ ok: false, error: "Shop is required" }, { status: 400 });
+  }
+
+  if (subpath === "assets/landing-page.css" || subpath === "assets/landing-page.js") {
+    const file = subpath === "assets/landing-page.css" ? "landing-page.css" : "landing-page.js";
+    const contentType = file.endsWith(".css")
+      ? "text/css; charset=utf-8"
+      : "application/javascript; charset=utf-8";
+    try {
+      const body = readFileSync(
+        resolve(process.cwd(), "extensions", "shopmatch-assistant", "assets", file),
+        "utf-8"
+      );
+      return new Response(body, {
+        status: 200,
+        headers: { "Content-Type": contentType, "Cache-Control": "public, max-age=300" },
+      });
+    } catch {
+      return new Response("Not found", { status: 404 });
+    }
   }
 
   if (subpath === "quizzes") {
@@ -58,7 +79,7 @@ export const loader = async ({ request, params }) => {
     }
     return new Response(renderLandingPageHtml({ page: data.landingPage, shop }), {
       status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
+      headers: { "Content-Type": "application/liquid; charset=utf-8" },
     });
   }
 

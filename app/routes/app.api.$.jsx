@@ -1,5 +1,5 @@
 import { authenticate } from "../shopify.server";
-import { syncBundleDiscountsToShopify } from "../bundleDiscountSync.server";
+import { syncBundleDiscountsToShopify } from "../../backend/services/bundleDiscountSync";
 
 function getBackendUrl() {
   // eslint-disable-next-line no-undef
