@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
 function slugify(text) {
@@ -46,6 +46,8 @@ export default function LandingPageForm({
   const [subheadline, setSubheadline] = useState(initialPage?.subheadline || "");
   const [ctaLabel, setCtaLabel] = useState(initialPage?.ctaLabel || "Find My Match");
   const [heroImageUrl, setHeroImageUrl] = useState(initialPage?.heroImageUrl || "");
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const fileInputRef = useRef(null);
   const [offerText, setOfferText] = useState(initialPage?.offerText || "");
   const [trustText, setTrustText] = useState(
     initialPage?.trustText !== undefined
@@ -121,6 +123,31 @@ export default function LandingPageForm({
     setTitle(val);
     if (!isEditing && !slugTouched) {
       setSlug(slugify(val));
+    }
+  }
+
+  async function handleImageUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    setHeroImageError("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/app/api/upload-image", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.url) {
+        throw new Error(data.error || "Image upload failed.");
+      }
+      setHeroImageUrl(data.url);
+    } catch (err) {
+      setHeroImageError(err.message || "Image upload failed.");
+    } finally {
+      setUploadingImage(false);
+      e.target.value = "";
     }
   }
 
@@ -272,18 +299,39 @@ export default function LandingPageForm({
           onChange={(e) => setCtaLabel(e.currentTarget.value)}
         />
 
-        <s-text-field
-          label="Hero Image URL (optional)"
-          autocomplete="off"
-          value={heroImageUrl}
-          error={heroImageError || undefined}
-          placeholder="https://cdn.shopify.com/..."
-          onInput={(e) => {
-            setHeroImageUrl(e.currentTarget.value);
-            if (heroImageError) setHeroImageError("");
-          }}
-          onChange={(e) => setHeroImageUrl(e.currentTarget.value)}
-        />
+        <s-stack direction="block" gap="small">
+          <s-text tone="subdued">Hero Image (optional — saved to Shopify Files)</s-text>
+          <s-stack direction="inline" gap="small" align="center">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              disabled={uploadingImage}
+              onChange={handleImageUpload}
+              hidden
+            />
+            <s-button
+              type="button"
+              disabled={uploadingImage}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadingImage ? "Uploading to Shopify Files..." : heroImageUrl ? "Change Image" : "Upload Image"}
+            </s-button>
+            {heroImageUrl ? (
+              <s-button
+                type="button"
+                tone="critical"
+                onClick={() => {
+                  setHeroImageUrl("");
+                  setHeroImageError("");
+                }}
+              >
+                Remove
+              </s-button>
+            ) : null}
+          </s-stack>
+          {heroImageError ? <s-text tone="critical">{heroImageError}</s-text> : null}
+        </s-stack>
 
         {heroImageUrl.trim() && isValidHeroImageUrl(heroImageUrl) ? (
           <s-box padding="small" borderWidth="base" borderRadius="base" background="subdued">
