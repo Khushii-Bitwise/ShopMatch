@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Banner, BlockStack, Button, Card, InlineStack, Text } from "@shopify/polaris";
 import { formatCommaList, parseCommaList } from "../../utils/helpers";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
@@ -134,8 +135,12 @@ export default function BundleForm({
   });
 
   return (
-    <s-section heading={isEditing ? `Edit Bundle: ${initialBundle.title}` : "Create New Bundle"}>
-      <s-stack direction="block" gap="large">
+    <Card padding="500">
+      <BlockStack gap="400">
+        <Text variant="headingMd" as="h2" fontWeight="semibold">
+          {isEditing ? `Edit Bundle: ${initialBundle.title}` : "Create New Bundle"}
+        </Text>
+        <s-stack direction="block" gap="large">
         <s-text-field
           label="Bundle Title"
           autocomplete="off"
@@ -241,16 +246,18 @@ export default function BundleForm({
         </s-box>
 
         {selectedProducts.length >= 2 ? (
-          <s-banner tone="info">
-            <s-text>
+          <Banner tone="info">
+            <Text variant="bodyMd">
               Original Total: {pricing.currency} {pricing.originalPrice} • Savings: {pricing.currency}{" "}
               {pricing.savings} • Bundle Price: {pricing.currency} {pricing.bundlePrice}
-            </s-text>
-          </s-banner>
+            </Text>
+          </Banner>
         ) : (
-          <s-banner tone="warning">
-            <s-text>Select at least 2 products and enter a Bundle Title to save.</s-text>
-          </s-banner>
+          <Banner tone="warning">
+            <Text variant="bodyMd">
+              Select at least 2 products and enter a Bundle Title to save.
+            </Text>
+          </Banner>
         )}
 
         <s-text-field
@@ -287,13 +294,19 @@ export default function BundleForm({
           onChange={(e) => setIsActive(e.currentTarget.checked)}
         />
 
-        <s-stack direction="inline" gap="base">
-          <s-button variant="primary" disabled={saving || !canSave} onClick={handleSubmit}>
+        <InlineStack align="end" gap="200">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button
+            variant="primary"
+            loading={saving}
+            disabled={saving || !canSave}
+            onClick={handleSubmit}
+          >
             {saving ? "Saving..." : "Save Bundle"}
-          </s-button>
-          <s-button onClick={onCancel}>Cancel</s-button>
+          </Button>
+        </InlineStack>
         </s-stack>
-      </s-stack>
-    </s-section>
+      </BlockStack>
+    </Card>
   );
 }

@@ -1,4 +1,29 @@
 import { useMemo, useState } from "react";
+import {
+  ActionList,
+  Badge,
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  Icon,
+  IndexTable,
+  InlineGrid,
+  InlineStack,
+  Popover,
+  Tabs,
+  Text,
+  TextField,
+} from "@shopify/polaris";
+import {
+  CashDollarIcon,
+  ChartVerticalIcon,
+  CheckIcon,
+  MenuHorizontalIcon,
+  OrderIcon,
+  SearchIcon,
+  ViewIcon,
+} from "@shopify/polaris-icons";
 import { formatMoney } from "../../utils/helpers";
 
 const SOURCE_LABELS = {
@@ -19,6 +44,7 @@ const SOURCE_FILTERS = [
 
 export default function LandingPageList({ landingPages, shop, onEdit, onDelete, onCreateNew }) {
   const [copiedId, setCopiedId] = useState(null);
+  const [activeMenuId, setActiveMenuId] = useState(null);
   const [sourceFilter, setSourceFilter] = useState("all");
   const [search, setSearch] = useState("");
 
@@ -79,30 +105,83 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
 
   return (
     <s-stack direction="block" gap="base">
-      <s-section>
-        <s-grid gridTemplateColumns="repeat(5, 1fr)" gap="base">
-          <s-stack direction="block" gap="small-100">
-            <s-text tone="subdued">Views</s-text>
-            <s-heading>{stats.views}</s-heading>
-          </s-stack>
-          <s-stack direction="block" gap="small-100">
-            <s-text tone="subdued">Quiz completions</s-text>
-            <s-heading>{stats.completions}</s-heading>
-          </s-stack>
-          <s-stack direction="block" gap="small-100">
-            <s-text tone="subdued">Orders</s-text>
-            <s-heading>{stats.orders}</s-heading>
-          </s-stack>
-          <s-stack direction="block" gap="small-100">
-            <s-text tone="subdued">Revenue</s-text>
-            <s-heading>{formatMoney(stats.revenue, stats.currency)}</s-heading>
-          </s-stack>
-          <s-stack direction="block" gap="small-100">
-            <s-text tone="subdued">Conversion rate</s-text>
-            <s-heading>{stats.cvr}</s-heading>
-          </s-stack>
-        </s-grid>
-      </s-section>
+      <InlineGrid columns={{ xs: 1, sm: 2, md: 5 }} gap="300">
+        <Card padding="300">
+          <BlockStack gap="150">
+            <InlineStack gap="200" blockAlign="center">
+              <Box padding="100" borderRadius="200" background="bg-surface-secondary">
+                <Icon source={ViewIcon} tone="info" />
+              </Box>
+              <Text variant="bodySm" fontWeight="semibold" tone="subdued">
+                Views
+              </Text>
+            </InlineStack>
+            <Text variant="headingLg" as="p" fontWeight="bold">
+              {stats.views}
+            </Text>
+          </BlockStack>
+        </Card>
+        <Card padding="300">
+          <BlockStack gap="150">
+            <InlineStack gap="200" blockAlign="center">
+              <Box padding="100" borderRadius="200" background="bg-surface-secondary">
+                <Icon source={CheckIcon} tone="success" />
+              </Box>
+              <Text variant="bodySm" fontWeight="semibold" tone="subdued">
+                Quiz completions
+              </Text>
+            </InlineStack>
+            <Text variant="headingLg" as="p" fontWeight="bold">
+              {stats.completions}
+            </Text>
+          </BlockStack>
+        </Card>
+        <Card padding="300">
+          <BlockStack gap="150">
+            <InlineStack gap="200" blockAlign="center">
+              <Box padding="100" borderRadius="200" background="bg-surface-secondary">
+                <Icon source={OrderIcon} tone="attention" />
+              </Box>
+              <Text variant="bodySm" fontWeight="semibold" tone="subdued">
+                Orders
+              </Text>
+            </InlineStack>
+            <Text variant="headingLg" as="p" fontWeight="bold">
+              {stats.orders}
+            </Text>
+          </BlockStack>
+        </Card>
+        <Card padding="300">
+          <BlockStack gap="150">
+            <InlineStack gap="200" blockAlign="center">
+              <Box padding="100" borderRadius="200" background="bg-surface-secondary">
+                <Icon source={CashDollarIcon} tone="success" />
+              </Box>
+              <Text variant="bodySm" fontWeight="semibold" tone="subdued">
+                Revenue
+              </Text>
+            </InlineStack>
+            <Text variant="headingLg" as="p" fontWeight="bold">
+              {formatMoney(stats.revenue, stats.currency)}
+            </Text>
+          </BlockStack>
+        </Card>
+        <Card padding="300">
+          <BlockStack gap="150">
+            <InlineStack gap="200" blockAlign="center">
+              <Box padding="100" borderRadius="200" background="bg-surface-secondary">
+                <Icon source={ChartVerticalIcon} tone="info" />
+              </Box>
+              <Text variant="bodySm" fontWeight="semibold" tone="subdued">
+                Conversion rate
+              </Text>
+            </InlineStack>
+            <Text variant="headingLg" as="p" fontWeight="bold">
+              {stats.cvr}
+            </Text>
+          </BlockStack>
+        </Card>
+      </InlineGrid>
 
       <s-section>
         {!landingPages.length ? (
@@ -119,96 +198,138 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
             </s-stack>
           </s-box>
         ) : (
-          <s-stack direction="block" gap="base">
-            <s-stack direction="inline" gap="small" alignItems="center">
-              {SOURCE_FILTERS.map((f) => (
-                <s-button
-                  key={f.key}
-                  variant={sourceFilter === f.key ? "primary" : "secondary"}
-                  onClick={() => setSourceFilter(f.key)}
-                >
-                  {f.label}
-                </s-button>
-              ))}
-              <s-box flex="1">
-                <s-text-field
-                  placeholder="Search landing pages"
-                  autocomplete="off"
-                  value={search}
-                  onInput={(e) => setSearch(e.currentTarget.value)}
-                  onChange={(e) => setSearch(e.currentTarget.value)}
+          <Card padding="400">
+            <BlockStack gap="300">
+              <InlineStack align="space-between" blockAlign="center" gap="300" wrap>
+                <Tabs
+                  tabs={SOURCE_FILTERS.map((f) => ({ id: f.key, content: f.label }))}
+                  selected={SOURCE_FILTERS.findIndex((f) => f.key === sourceFilter)}
+                  onSelect={(idx) => setSourceFilter(SOURCE_FILTERS[idx]?.key || "all")}
                 />
-              </s-box>
-            </s-stack>
+                <Box minWidth="220px">
+                  <TextField
+                    label="Search landing pages"
+                    labelHidden
+                    placeholder="Search landing pages..."
+                    prefix={<Icon source={SearchIcon} />}
+                    autoComplete="off"
+                    value={search}
+                    onChange={setSearch}
+                  />
+                </Box>
+              </InlineStack>
 
-            <s-table>
-              <s-table-header-row>
-                <s-table-header listSlot="primary">Page</s-table-header>
-                <s-table-header>Source</s-table-header>
-                <s-table-header>Status</s-table-header>
-                <s-table-header>Views</s-table-header>
-                <s-table-header>Completed</s-table-header>
-                <s-table-header>Orders</s-table-header>
-                <s-table-header>Revenue</s-table-header>
-                <s-table-header>CVR</s-table-header>
-                <s-table-header>Actions</s-table-header>
-              </s-table-header-row>
-              <s-table-body>
-                {filteredPages.map((page) => {
-                  const menuId = `lp-menu-${page._id}`;
-                  return (
-                    <s-table-row key={page._id}>
-                      <s-table-cell>
-                        <s-stack direction="block" gap="small-100">
-                          <s-link onClick={() => onEdit(page)}>{page.title}</s-link>
-                          <s-text tone="subdued">{page.quizId?.title || "—"}</s-text>
-                        </s-stack>
-                      </s-table-cell>
-                      <s-table-cell>
+              <IndexTable
+                resourceName={{ singular: "landing page", plural: "landing pages" }}
+                itemCount={filteredPages.length}
+                selectable={false}
+                headings={[
+                  { title: "Page" },
+                  { title: "Source" },
+                  { title: "Status" },
+                  { title: "Views" },
+                  { title: "Completed" },
+                  { title: "Orders" },
+                  { title: "Revenue" },
+                  { title: "CVR" },
+                  { title: "Actions" },
+                ]}
+              >
+                {filteredPages.map((page, index) => (
+                  <IndexTable.Row id={page._id} key={page._id} position={index}>
+                    <IndexTable.Cell>
+                      <BlockStack gap="100">
+                        <Text variant="bodyMd" fontWeight="semibold">
+                          {page.title}
+                        </Text>
+                        <Text variant="bodySm" tone="subdued">
+                          {page.quizId?.title || "—"}
+                        </Text>
+                      </BlockStack>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text variant="bodySm">
                         {SOURCE_LABELS[page.campaignSource] || page.campaignSource}
-                      </s-table-cell>
-                      <s-table-cell>
-                        <s-badge tone={page.isActive ? "success" : "neutral"}>
-                          {page.isActive ? "Active" : "Draft"}
-                        </s-badge>
-                      </s-table-cell>
-                      <s-table-cell>{page.uniqueViews ?? page.views ?? 0}</s-table-cell>
-                      <s-table-cell>{page.quizCompletions || 0}</s-table-cell>
-                      <s-table-cell>{page.orders || 0}</s-table-cell>
-                      <s-table-cell>{formatMoney(page.revenue || 0, page.currency)}</s-table-cell>
-                      <s-table-cell>
+                      </Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Badge tone={page.isActive ? "success" : "attention"}>
+                        {page.isActive ? "Active" : "Draft"}
+                      </Badge>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text variant="bodySm">{page.uniqueViews ?? page.views ?? 0}</Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text variant="bodySm">{page.quizCompletions || 0}</Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text variant="bodySm">{page.orders || 0}</Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text variant="bodySm">
+                        {formatMoney(page.revenue || 0, page.currency)}
+                      </Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Text variant="bodySm">
                         {Number(page.uniqueViews ?? page.views ?? 0) > 0
                           ? `${page.conversionRate || 0}%`
                           : "—"}
-                      </s-table-cell>
-                      <s-table-cell>
-                        <s-stack direction="inline" gap="small-100">
-                          <s-button variant="secondary" onClick={() => handleCopy(page)}>
-                            {copiedId === page._id ? "Copied!" : "Copy ad URL"}
-                          </s-button>
-                          <s-button
-                            variant="secondary"
-                            icon="menu-horizontal"
-                            accessibilityLabel="More actions"
-                            commandFor={menuId}
+                      </Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <InlineStack gap="150" wrap={false} blockAlign="center">
+                        <Button size="slim" onClick={() => handleCopy(page)}>
+                          {copiedId === page._id ? "Copied!" : "Copy ad URL"}
+                        </Button>
+                        <Popover
+                          active={activeMenuId === page._id}
+                          activator={
+                            <Button
+                              size="slim"
+                              icon={MenuHorizontalIcon}
+                              accessibilityLabel="More actions"
+                              onClick={() =>
+                                setActiveMenuId((prev) => (prev === page._id ? null : page._id))
+                              }
+                            />
+                          }
+                          onClose={() => setActiveMenuId(null)}
+                        >
+                          <ActionList
+                            items={[
+                              {
+                                content: "Preview",
+                                url: getCampaignUrl(page, false),
+                                external: true,
+                                onAction: () => setActiveMenuId(null),
+                              },
+                              {
+                                content: "Edit",
+                                onAction: () => {
+                                  setActiveMenuId(null);
+                                  onEdit(page);
+                                },
+                              },
+                              {
+                                content: "Delete",
+                                destructive: true,
+                                onAction: () => {
+                                  setActiveMenuId(null);
+                                  onDelete(page);
+                                },
+                              },
+                            ]}
                           />
-                          <s-menu id={menuId}>
-                            <s-menu-item href={getCampaignUrl(page, false)} target="_blank">
-                              Preview
-                            </s-menu-item>
-                            <s-menu-item onClick={() => onEdit(page)}>Edit</s-menu-item>
-                            <s-menu-item tone="critical" onClick={() => onDelete(page)}>
-                              Delete
-                            </s-menu-item>
-                          </s-menu>
-                        </s-stack>
-                      </s-table-cell>
-                    </s-table-row>
-                  );
-                })}
-              </s-table-body>
-            </s-table>
-          </s-stack>
+                        </Popover>
+                      </InlineStack>
+                    </IndexTable.Cell>
+                  </IndexTable.Row>
+                ))}
+              </IndexTable>
+            </BlockStack>
+          </Card>
         )}
       </s-section>
 

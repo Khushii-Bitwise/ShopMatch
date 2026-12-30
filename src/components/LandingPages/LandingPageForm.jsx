@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  InlineStack,
+  Text,
+  Thumbnail,
+} from "@shopify/polaris";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
 function slugify(text) {
@@ -199,16 +208,12 @@ export default function LandingPageForm({
   });
 
   return (
-    <s-section
-      heading={isEditing ? `Edit Landing Page: ${initialPage.title}` : "Create Landing Page"}
-    >
-      <s-stack direction="block" gap="large">
-        <s-stack direction="inline" justifyContent="end" gap="small-100">
-          <s-button onClick={onCancel}>Cancel</s-button>
-          <s-button variant="primary" disabled={saving || !canSave} onClick={handleSubmit}>
-            {saving ? "Saving..." : "Save Landing Page"}
-          </s-button>
-        </s-stack>
+    <Card padding="400">
+      <BlockStack gap="400">
+        <Text variant="headingMd" as="h2" fontWeight="semibold">
+          {isEditing ? `Edit Landing Page: ${initialPage.title}` : "Create Landing Page"}
+        </Text>
+        <s-stack direction="block" gap="large">
 
         <s-grid gridTemplateColumns={isMobile ? "1fr" : "1fr 1fr"} gap="base">
           <s-text-field
@@ -310,41 +315,46 @@ export default function LandingPageForm({
               onChange={handleImageUpload}
               hidden
             />
-            <s-button
-              type="button"
+        <Box
+          padding="300"
+          borderWidth="025"
+          borderColor="border"
+          borderRadius="200"
+          background="bg-surface-secondary"
+        >
+          <InlineStack gap="300" blockAlign="center" wrap>
+            {heroImageUrl.trim() && isValidHeroImageUrl(heroImageUrl) ? (
+              <Thumbnail
+                source={heroImageUrl.trim()}
+                size="medium"
+                alt="Hero image"
+              />
+            ) : null}
+            <Button
+              size="slim"
+              variant="secondary"
+              loading={uploadingImage}
               disabled={uploadingImage}
               onClick={() => fileInputRef.current?.click()}
             >
               {uploadingImage ? "Uploading to Shopify Files..." : heroImageUrl ? "Change Image" : "Upload Image"}
-            </s-button>
+            </Button>
             {heroImageUrl ? (
-              <s-button
-                type="button"
+              <Button
+                size="slim"
                 tone="critical"
+                variant="secondary"
                 onClick={() => {
                   setHeroImageUrl("");
                   setHeroImageError("");
                 }}
               >
                 Remove
-              </s-button>
+              </Button>
             ) : null}
-          </s-stack>
-          {heroImageError ? <s-text tone="critical">{heroImageError}</s-text> : null}
-        </s-stack>
-
-        {heroImageUrl.trim() && isValidHeroImageUrl(heroImageUrl) ? (
-          <s-box padding="small" borderWidth="base" borderRadius="base" background="subdued">
-            <img
-              src={heroImageUrl.trim()}
-              alt="Hero preview"
-              style={{ maxWidth: "100%", maxHeight: "160px", objectFit: "cover", borderRadius: "8px", display: "block" }}
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
-          </s-box>
-        ) : null}
+          </InlineStack>
+        </Box>
+        {heroImageError ? <Text variant="bodySm" tone="critical">{heroImageError}</Text> : null}
 
         <s-text-field
           label="Offer / Promo Banner (optional)"
@@ -369,7 +379,22 @@ export default function LandingPageForm({
           checked={isActive}
           onChange={(e) => setIsActive(e.currentTarget.checked)}
         />
-      </s-stack>
-    </s-section>
+
+        <InlineStack align="end" gap="200">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button
+            variant="primary"
+            loading={saving}
+            disabled={saving || !canSave}
+            onClick={handleSubmit}
+          >
+            {saving ? "Saving..." : "Save Landing Page"}
+          </Button>
+        </InlineStack>
+        </s-stack>
+        </s-stack>
+        </s-stack>
+      </BlockStack>
+    </Card>
   );
 }

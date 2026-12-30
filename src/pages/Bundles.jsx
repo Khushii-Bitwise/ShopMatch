@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Banner,
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  Divider,
+  InlineStack,
+  Modal,
+  Page,
+  Text,
+} from "@shopify/polaris";
+import {
+  ArrowLeftIcon,
+  PlusCircleIcon,
+  QuestionCircleIcon,
+  RefreshIcon,
+} from "@shopify/polaris-icons";
 import BundleList from "../components/Bundles/BundleList";
 import BundleForm from "../components/Bundles/BundleForm";
 import StatusBanner from "../components/Common/StatusBanner";
-import PageActionButtons from "../components/Common/PageActionButtons";
 import UnsavedChangesBanner from "../components/Common/UnsavedChangesBanner";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 
@@ -90,165 +107,206 @@ export default function Bundles({ api, onNavigate }) {
   }
 
   return (
-    <s-page heading="Bundle Builder">
-      <s-box paddingBlockEnd="base">
-        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-          <s-stack direction="inline" alignItems="center" gap="small">
-            <s-button
-              variant="tertiary"
-              icon="arrow-left"
-              accessibilityLabel="Back to Dashboard"
-              onClick={() => guardedNavigate("/app")}
-            />
-            <s-stack direction="block" gap="small-100">
-              <s-heading>Bundles</s-heading>
-              <s-text tone="subdued">Combine synced products with optional discounts for quiz matches.</s-text>
-            </s-stack>
-          </s-stack>
-          <s-stack direction="inline" gap="small">
-            <s-button
-              variant="secondary"
-              icon="question-circle"
-              onClick={() => setShowHelp((v) => !v)}
-            >
-              How to use
-            </s-button>
-            <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadData}>
-              Refresh
-            </s-button>
-            {!showForm ? (
-              <s-button
-                variant="primary"
-                onClick={() => {
-                  setEditingBundle(null);
-                  setDeletingBundle(null);
-                  setShowForm(true);
-                }}
+    <Page>
+      <BlockStack gap="500">
+        <Box paddingBlockEnd="200">
+          <InlineStack align="space-between" blockAlign="center" gap="400" wrap>
+            <InlineStack gap="300" blockAlign="center">
+              <Button
+                variant="tertiary"
+                icon={ArrowLeftIcon}
+                accessibilityLabel="Back to Dashboard"
+                onClick={() => guardedNavigate("/app")}
+              />
+              <BlockStack gap="100">
+                <Text variant="headingXl" as="h1" fontWeight="bold">
+                  Bundles
+                </Text>
+                <Text variant="bodyMd" tone="subdued">
+                  Combine synced products with optional discounts for quiz matches.
+                </Text>
+              </BlockStack>
+            </InlineStack>
+            <InlineStack gap="200" blockAlign="center">
+              <Button
+                variant="secondary"
+                icon={QuestionCircleIcon}
+                onClick={() => setShowHelp(true)}
               >
-                Create Bundle
-              </s-button>
-            ) : null}
-          </s-stack>
-        </s-stack>
-      </s-box>
-      <StatusBanner
-        tone={banner.tone}
-        message={banner.message}
-        onDismiss={() => setBanner({ tone: "info", message: "" })}
-      />
-      {showHelp ? (
-        <s-box paddingBlockEnd="base">
-          <s-banner
-            heading="How Bundles Work"
-            tone="info"
-            dismissible
-            onDismiss={() => setShowHelp(false)}
-          >
-            <s-stack direction="block" gap="small-100">
-              <s-text>
-                <strong>1. Combine Products:</strong> Pick 2 or more synced products and set an optional percentage or fixed discount.
-              </s-text>
-              <s-text>
-                <strong>2. Budget-Anchored Matching:</strong> When shoppers complete a quiz with a Budget Range, only bundles priced within their budget are recommended.
-              </s-text>
-              <s-text>
-                <strong>3. Zero Storefront Setup:</strong> Active bundles appear automatically inside your Storefront Shopping Assistant with 1-click Add Bundle to Cart.
-              </s-text>
-            </s-stack>
-          </s-banner>
-        </s-box>
-      ) : null}
-      <UnsavedChangesBanner
-        visible={Boolean(pendingLeave)}
-        saving={saving}
-        onSaveAndLeave={async () => {
-          const ok = await saveRef.current?.();
-          if (ok) confirmDiscard();
-        }}
-        onDiscard={() => {
-          setIsDirty(false);
-          confirmDiscard();
-        }}
-        onKeepEditing={clearPendingLeave}
-      />
+                How to use
+              </Button>
+              <Button
+                variant="secondary"
+                icon={RefreshIcon}
+                loading={refreshing}
+                onClick={loadData}
+              >
+                Refresh
+              </Button>
+              {!showForm ? (
+                <Button
+                  variant="primary"
+                  icon={PlusCircleIcon}
+                  onClick={() => {
+                    setEditingBundle(null);
+                    setDeletingBundle(null);
+                    setShowForm(true);
+                  }}
+                >
+                  Create Bundle
+                </Button>
+              ) : null}
+            </InlineStack>
+          </InlineStack>
+        </Box>
 
-      {showForm ? (
-        <>
-          <s-box>
-            <s-button
-              icon="arrow-left"
-              onClick={() =>
+        <StatusBanner
+          tone={banner.tone}
+          message={banner.message}
+          onDismiss={() => setBanner({ tone: "info", message: "" })}
+        />
+
+        <UnsavedChangesBanner
+          visible={Boolean(pendingLeave)}
+          saving={saving}
+          onSaveAndLeave={async () => {
+            const ok = await saveRef.current?.();
+            if (ok) confirmDiscard();
+          }}
+          onDiscard={() => {
+            setIsDirty(false);
+            confirmDiscard();
+          }}
+          onKeepEditing={clearPendingLeave}
+        />
+
+        {showForm ? (
+          <>
+            <Box>
+              <Button
+                variant="tertiary"
+                icon={ArrowLeftIcon}
+                onClick={() =>
+                  requestLeave(() => {
+                    setShowForm(false);
+                    setEditingBundle(null);
+                    setIsDirty(false);
+                  })
+                }
+              >
+                Back to Bundles
+              </Button>
+            </Box>
+            <BundleForm
+              key={editingBundle?._id || "new"}
+              initialBundle={editingBundle}
+              products={products}
+              saving={saving}
+              onSave={handleSave}
+              onDirtyChange={setIsDirty}
+              onRegisterSave={(fn) => {
+                saveRef.current = fn;
+              }}
+              onCancel={() =>
                 requestLeave(() => {
                   setShowForm(false);
                   setEditingBundle(null);
                   setIsDirty(false);
                 })
               }
-            >
-              Back to Bundles
-            </s-button>
-          </s-box>
-          <BundleForm
-            key={editingBundle?._id || "new"}
-            initialBundle={editingBundle}
-            products={products}
-            saving={saving}
-            onSave={handleSave}
-            onDirtyChange={setIsDirty}
-            onRegisterSave={(fn) => {
-              saveRef.current = fn;
-            }}
-            onCancel={() =>
-              requestLeave(() => {
-                setShowForm(false);
+            />
+          </>
+        ) : (
+          <>
+            {deletingBundle ? (
+              <Card padding="400">
+                <BlockStack gap="300">
+                  <Text variant="headingMd" as="h2" fontWeight="semibold">
+                    Confirm Bundle Deletion
+                  </Text>
+                  <Banner tone="warning">
+                    Are you sure you want to delete &quot;{deletingBundle.title}&quot;? This action cannot be undone.
+                  </Banner>
+                  <InlineStack gap="200">
+                    <Button
+                      variant="primary"
+                      tone="critical"
+                      loading={deleting}
+                      disabled={deleting}
+                      onClick={handleConfirmDelete}
+                    >
+                      {deleting ? "Deleting..." : "Yes, Delete Bundle"}
+                    </Button>
+                    <Button disabled={deleting} onClick={() => setDeletingBundle(null)}>
+                      Cancel
+                    </Button>
+                  </InlineStack>
+                </BlockStack>
+              </Card>
+            ) : null}
+
+            <BundleList
+              bundles={bundles}
+              onCreateNew={() => {
                 setEditingBundle(null);
-                setIsDirty(false);
-              })
-            }
-          />
-        </>
-      ) : (
-        <>
-          {deletingBundle ? (
-            <s-section heading="Confirm Bundle Deletion">
-              <s-stack direction="block" gap="base">
-                <s-banner tone="warning">
-                  Are you sure you want to delete &quot;{deletingBundle.title}&quot;? This action cannot be undone.
-                </s-banner>
-                <s-stack direction="inline" gap="base">
-                  <s-button
-                    variant="primary"
-                    tone="critical"
-                    disabled={deleting}
-                    onClick={handleConfirmDelete}
-                  >
-                    {deleting ? "Deleting..." : "Yes, Delete Bundle"}
-                  </s-button>
-                  <s-button disabled={deleting} onClick={() => setDeletingBundle(null)}>
-                    Cancel
-                  </s-button>
-                </s-stack>
-              </s-stack>
-            </s-section>
-          ) : null}
+                setDeletingBundle(null);
+                setShowForm(true);
+              }}
+              onEdit={(bundle) => {
+                setEditingBundle(bundle);
+                setDeletingBundle(null);
+                setShowForm(true);
+              }}
+              onDelete={(bundle) => setDeletingBundle(bundle)}
+            />
+          </>
+        )}
+      </BlockStack>
 
-          <BundleList
-            bundles={bundles}
-            onCreateNew={() => {
-              setEditingBundle(null);
-              setDeletingBundle(null);
-              setShowForm(true);
-            }}
-            onEdit={(bundle) => {
-              setEditingBundle(bundle);
-              setDeletingBundle(null);
-              setShowForm(true);
-            }}
-            onDelete={(bundle) => setDeletingBundle(bundle)}
-          />
-        </>
-      )}
+      <Modal
+        open={showHelp}
+        onClose={() => setShowHelp(false)}
+        title="How to use"
+        primaryAction={{
+          content: "Got it",
+          onAction: () => setShowHelp(false),
+        }}
+      >
+        <Modal.Section>
+          <BlockStack gap="300">
+            <BlockStack gap="100">
+              <Text variant="bodyMd" fontWeight="semibold">
+                1. Combine Products
+              </Text>
+              <Text variant="bodySm" tone="subdued">
+                Pick 2 or more synced products and set an optional percentage or fixed discount.
+              </Text>
+            </BlockStack>
 
-    </s-page>
+            <Divider />
+
+            <BlockStack gap="100">
+              <Text variant="bodyMd" fontWeight="semibold">
+                2. Budget-Anchored Matching
+              </Text>
+              <Text variant="bodySm" tone="subdued">
+                When shoppers complete a quiz with a Budget Range, only bundles priced within their budget are recommended.
+              </Text>
+            </BlockStack>
+
+            <Divider />
+
+            <BlockStack gap="100">
+              <Text variant="bodyMd" fontWeight="semibold">
+                3. Zero Storefront Setup
+              </Text>
+              <Text variant="bodySm" tone="subdued">
+                Active bundles appear automatically inside your Storefront Shopping Assistant with 1-click Add Bundle to Cart.
+              </Text>
+            </BlockStack>
+          </BlockStack>
+        </Modal.Section>
+      </Modal>
+    </Page>
   );
 }
