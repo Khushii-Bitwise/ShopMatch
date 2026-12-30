@@ -1,4 +1,7 @@
 import { Route, Routes, useNavigate } from "react-router";
+import { AppProvider } from "@shopify/polaris";
+import enTranslations from "@shopify/polaris/locales/en.json";
+import "@shopify/polaris/build/esm/styles.css";
 import { PolarisVizProvider } from "@shopify/polaris-viz";
 import "@shopify/polaris-viz/build/esm/styles.css";
 import { useShopMatchApi } from "./hooks/useShopMatchApi";
@@ -50,7 +53,8 @@ export default function ShopMatchApp({
   const customizationElement = <Customization api={api} onNavigate={navigate} />;
 
   return (
-    <PolarisVizProvider>
+    <AppProvider i18n={enTranslations}>
+      <PolarisVizProvider>
       <Routes>
       <Route
         index
@@ -92,5 +96,6 @@ export default function ShopMatchApp({
       <Route path="*" element={<Dashboard api={api} onNavigate={navigate} />} />
     </Routes>
     </PolarisVizProvider>
+    </AppProvider>
   );
 }

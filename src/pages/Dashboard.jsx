@@ -1,8 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  Badge,
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  Icon,
+  IndexTable,
+  InlineGrid,
+  InlineStack,
+  Page,
+  ProgressBar,
+  Text,
+} from "@shopify/polaris";
+import {
+  AppsIcon,
+  PackageIcon,
+  PlusCircleIcon,
+  ProductIcon,
+  QuestionCircleIcon,
+  RefreshIcon,
+} from "@shopify/polaris-icons";
 import { DonutChart } from "@shopify/polaris-viz";
 import StatusBanner from "../components/Common/StatusBanner";
-import PageActionButtons from "../components/Common/PageActionButtons";
-import { useIsMobile } from "../hooks/useIsMobile";
 
 export default function Dashboard({
   api,
@@ -11,7 +31,6 @@ export default function Dashboard({
   themeEmbedEnabled,
   onRefreshThemeStatus,
 }) {
-  const isMobile = useIsMobile();
   const [stats, setStats] = useState({
     productCount: 0,
     quizCount: 0,
@@ -51,11 +70,12 @@ export default function Dashboard({
     } finally {
       setRefreshing(false);
     }
-  }, [api]);
+  }, [api, onRefreshThemeStatus]);
 
   useEffect(() => {
     loadDashboard();
-  }, [loadDashboard]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const checklist = [
     {
@@ -93,288 +113,435 @@ export default function Dashboard({
   };
   const formatTypeLabel = (val) => TYPE_LABELS[val] || val || "General";
 
+  const getTypeBadgeTone = (val) => {
+    if (val === "product_finder") return "info";
+    if (val === "gift_finder") return "success";
+    if (val === "compatibility") return "attention";
+    return "info";
+  };
+
   const quizTypeCounts = quizzes.reduce((acc, q) => {
     const key = formatTypeLabel(q.type || "general");
     acc[key] = (acc[key] || 0) + 1;
     return acc;
   }, {});
 
-  const QUIZ_COLORS = ["#008060", "#5C6AC4", "#F49342", "#47C1BF", "#DE3618"];
-
-  const quizMixData = Object.entries(quizTypeCounts).map(([type, count], idx) => ({
+  const quizMixData = Object.entries(quizTypeCounts).map(([type, count]) => ({
     name: type,
-    color: QUIZ_COLORS[idx % QUIZ_COLORS.length],
     data: [{ key: type, value: count }],
   }));
 
   const activeBundles = bundles.filter((b) => b.isActive);
+  const recentQuizzes = quizzes.slice(0, 5);
 
   return (
-    <s-page
-      heading="ShopMatch"
-      subtitle="Guide shoppers to the right products with interactive quizzes, bundles, and landing pages."
-    >
-      <s-button
-        slot="primary-action"
-        variant="primary"
-        icon="plus-circle"
-        onClick={() => onNavigate("/app/quizzes")}
-      >
-        Create Quiz
-      </s-button>
-      <s-button
-        slot="secondary-actions"
-        icon="package"
-        onClick={() => onNavigate("/app/bundles")}
-      >
-        Bundles
-      </s-button>
-      <s-button
-        slot="secondary-actions"
-        icon="product"
-        onClick={() => onNavigate("/app/catalog")}
-      >
-        Manage Catalog
-      </s-button>
-      <PageActionButtons
-        showDashboard={false}
-        onRefresh={loadDashboard}
-        refreshing={refreshing}
-      />
-      <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
+    <Page>
+      <BlockStack gap="500">
+        {/* Hero Header */}
+        <Box paddingBlockEnd="200">
+          <InlineStack align="space-between" blockAlign="center" gap="400" wrap>
+            <BlockStack gap="100">
+              <Text variant="headingXl" as="h1" fontWeight="bold">
+                ShopMatch
+              </Text>
+              <Text variant="bodyMd" tone="subdued">
+                Guide shoppers to the right products with interactive quizzes, bundles, and landing pages.
+              </Text>
+            </BlockStack>
+            <InlineStack gap="200">
+              <Button
+                variant="secondary"
+                icon={RefreshIcon}
+                loading={refreshing}
+                onClick={loadDashboard}
+              >
+                Refresh
+              </Button>
+              <Button
+                variant="primary"
+                icon={PlusCircleIcon}
+                onClick={() => onNavigate("/app/quizzes")}
+              >
+                Create Quiz
+              </Button>
+            </InlineStack>
+          </InlineStack>
+        </Box>
 
-      <s-stack direction="block" gap="large">
-        <s-section heading="Store Overview">
-          <s-stack direction="block" gap="small-100">
-            <s-text tone="subdued">Live counts across your catalog, quizzes, and bundles.</s-text>
-            <s-grid gridTemplateColumns={isMobile ? "1fr" : "repeat(4, 1fr)"} gap="base">
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-stack direction="block" gap="small-100">
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-icon type="product" tone="subdued" />
-                    <s-text fontWeight="semibold" tone="subdued">Products Synced</s-text>
-                  </s-stack>
-                  <s-heading fontSize="large">{stats.productCount}</s-heading>
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-badge tone="neutral">
-                      {stats.productCount > 0 ? "Synced" : "Pending"}
-                    </s-badge>
-                    <s-text tone="subdued">ready for quizzes</s-text>
-                  </s-stack>
-                </s-stack>
-              </s-box>
+        <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
 
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-stack direction="block" gap="small-100">
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-icon type="question-circle" tone="subdued" />
-                    <s-text fontWeight="semibold" tone="subdued">Active Quizzes</s-text>
-                  </s-stack>
-                  <s-heading fontSize="large">{stats.activeQuizCount}</s-heading>
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-badge tone="neutral">
-                      {stats.quizCount} total
-                    </s-badge>
-                    <s-text tone="subdued">published quizzes</s-text>
-                  </s-stack>
-                </s-stack>
-              </s-box>
+        {/* Store Overview */}
+        <InlineGrid columns={{ xs: 1, sm: 2, md: 4 }} gap="400">
+          <Card padding="400">
+            <BlockStack gap="300">
+              <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                <Box
+                  padding="200"
+                  borderRadius="200"
+                  background="bg-fill-success-secondary"
+                >
+                  <Icon source={ProductIcon} tone="success" />
+                </Box>
+                <Badge tone={stats.productCount > 0 ? "success" : "attention"}>
+                  {stats.productCount > 0 ? "Synced" : "Pending"}
+                </Badge>
+              </InlineStack>
+              <Text variant="headingXl" as="p" fontWeight="bold">
+                {stats.productCount}
+              </Text>
+              <BlockStack gap="050">
+                <Text variant="bodyMd" fontWeight="semibold">
+                  Products Synced
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  ready for quizzes
+                </Text>
+              </BlockStack>
+            </BlockStack>
+          </Card>
 
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-stack direction="block" gap="small-100">
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-icon type="package" tone="subdued" />
-                    <s-text fontWeight="semibold" tone="subdued">Active Bundles</s-text>
-                  </s-stack>
-                  <s-heading fontSize="large">{stats.activeBundleCount}</s-heading>
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-badge tone="neutral">
-                      {stats.bundleCount} total
-                    </s-badge>
-                    <s-text tone="subdued">live bundles</s-text>
-                  </s-stack>
-                </s-stack>
-              </s-box>
+          <Card padding="400">
+            <BlockStack gap="300">
+              <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                <Box
+                  padding="200"
+                  borderRadius="200"
+                  background="bg-fill-info-secondary"
+                >
+                  <Icon source={QuestionCircleIcon} tone="info" />
+                </Box>
+                <Badge tone="info">{stats.quizCount} total</Badge>
+              </InlineStack>
+              <Text variant="headingXl" as="p" fontWeight="bold">
+                {stats.activeQuizCount}
+              </Text>
+              <BlockStack gap="050">
+                <Text variant="bodyMd" fontWeight="semibold">
+                  Active Quizzes
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  published quizzes
+                </Text>
+              </BlockStack>
+            </BlockStack>
+          </Card>
 
-              <s-box padding="base" borderWidth="base" borderRadius="base">
-                <s-stack direction="block" gap="small-100">
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-icon type="apps" tone="subdued" />
-                    <s-text fontWeight="semibold" tone="subdued">Theme Embed</s-text>
-                  </s-stack>
-                  <s-heading fontSize="large">{themeEmbedEnabled ? "Active" : "Off"}</s-heading>
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-badge tone="neutral">
-                      {themeEmbedEnabled ? "Enabled" : "Disabled"}
-                    </s-badge>
-                    <s-text tone="subdued">storefront widget</s-text>
-                  </s-stack>
-                </s-stack>
-              </s-box>
-            </s-grid>
-          </s-stack>
-        </s-section>
+          <Card padding="400">
+            <BlockStack gap="300">
+              <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                <Box
+                  padding="200"
+                  borderRadius="200"
+                  background="bg-fill-warning-secondary"
+                >
+                  <Icon source={PackageIcon} tone="warning" />
+                </Box>
+                <Badge tone="info">{stats.bundleCount} total</Badge>
+              </InlineStack>
+              <Text variant="headingXl" as="p" fontWeight="bold">
+                {stats.activeBundleCount}
+              </Text>
+              <BlockStack gap="050">
+                <Text variant="bodyMd" fontWeight="semibold">
+                  Active Bundles
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  live bundles
+                </Text>
+              </BlockStack>
+            </BlockStack>
+          </Card>
 
-        <s-grid gridTemplateColumns={isMobile ? "1fr" : "1fr 1fr"} gap="base" alignItems="start">
-          <s-section heading="Welcome to ShopMatch">
-            <s-stack direction="block" gap="base">
-              <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                <s-text tone="subdued">
-                  Complete these setup steps to start converting shoppers.
-                </s-text>
-                <s-badge tone="neutral">
+          <Card padding="400">
+            <BlockStack gap="300">
+              <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                <Box
+                  padding="200"
+                  borderRadius="200"
+                  background="bg-fill-magic-secondary"
+                >
+                  <Icon source={AppsIcon} tone="magic" />
+                </Box>
+                <Badge tone={themeEmbedEnabled ? "success" : "critical"}>
+                  {themeEmbedEnabled ? "Enabled" : "Disabled"}
+                </Badge>
+              </InlineStack>
+              <Text variant="headingXl" as="p" fontWeight="bold">
+                {themeEmbedEnabled ? "Active" : "Off"}
+              </Text>
+              <BlockStack gap="050">
+                <Text variant="bodyMd" fontWeight="semibold">
+                  Theme Embed
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  storefront widget
+                </Text>
+              </BlockStack>
+            </BlockStack>
+          </Card>
+        </InlineGrid>
+
+        {/* Welcome to ShopMatch & Quiz Mix */}
+        <InlineGrid columns={{ xs: 1, lg: 2 }} gap="400">
+          <Card padding="400">
+            <BlockStack gap="300">
+              <InlineStack align="space-between" blockAlign="center" gap="200">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Welcome to ShopMatch
+                </Text>
+                <Badge tone="info">
                   {completedSteps} of {checklist.length} done
-                </s-badge>
-              </s-stack>
-              <s-progress
-                accessibilityLabel="Setup progress"
-                value={completedSteps}
-                max={checklist.length}
-                tone="neutral"
+                </Badge>
+              </InlineStack>
+              <Text variant="bodySm" tone="subdued">
+                Complete these setup steps to start converting shoppers.
+              </Text>
+              <ProgressBar
+                progress={(completedSteps / checklist.length) * 100}
+                size="small"
+                tone="primary"
               />
-              <s-stack direction="block" gap="small-100">
+              <BlockStack gap="200">
                 {checklist.map((item) => (
-                  <s-box key={item.label} padding="small-100" borderWidth="base" borderRadius="base">
-                    <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-100">
-                      <s-text fontWeight="semibold">{item.label}</s-text>
-                      <s-stack direction="inline" gap="small-100" alignItems="center">
-                        <s-badge tone={item.done ? "neutral" : "subdued"}>
+                  <Box
+                    key={item.label}
+                    padding="300"
+                    borderWidth="025"
+                    borderColor="border"
+                    borderRadius="200"
+                  >
+                    <InlineStack align="space-between" blockAlign="center" gap="300" wrap={false}>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        {item.label}
+                      </Text>
+                      <InlineStack gap="200" blockAlign="center" wrap={false}>
+                        <Badge tone={item.done ? "success" : "attention"}>
                           {item.done ? "Done" : "Pending"}
-                        </s-badge>
+                        </Badge>
                         {item.href ? (
-                          <s-button variant="secondary" href={item.href} target="_blank">
+                          <Button size="slim" url={item.href} external>
                             {item.actionLabel}
-                          </s-button>
+                          </Button>
                         ) : (
-                          <s-button variant="secondary" onClick={() => onNavigate(item.path)}>
+                          <Button size="slim" onClick={() => onNavigate(item.path)}>
                             {item.actionLabel}
-                          </s-button>
+                          </Button>
                         )}
-                      </s-stack>
-                    </s-stack>
-                  </s-box>
+                      </InlineStack>
+                    </InlineStack>
+                  </Box>
                 ))}
-              </s-stack>
-            </s-stack>
-          </s-section>
+              </BlockStack>
+            </BlockStack>
+          </Card>
 
-          <s-section heading="Quiz Mix">
-            <s-stack direction="block" gap="base">
-              <s-text tone="subdued">Breakdown of your quizzes by type.</s-text>
+          <Card padding="400">
+            <BlockStack gap="400">
+              <BlockStack gap="100">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Quiz Mix
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  Breakdown of your quizzes by type.
+                </Text>
+              </BlockStack>
               {!quizMixData.length ? (
-                <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                  <s-text tone="subdued">Create a quiz to see your quiz mix.</s-text>
-                </s-box>
+                <Box
+                  padding="400"
+                  background="bg-surface-secondary"
+                  borderRadius="200"
+                >
+                  <Text variant="bodyMd" tone="subdued">
+                    Create a quiz to see your quiz mix.
+                  </Text>
+                </Box>
               ) : (
-                <s-box blockSize="260px">
-                  <DonutChart data={quizMixData} legendPosition="bottom" isAnimated />
-                </s-box>
+                <Box minHeight="220px">
+                  <DonutChart data={quizMixData} legendPosition="right" />
+                </Box>
               )}
-            </s-stack>
-          </s-section>
-        </s-grid>
+            </BlockStack>
+          </Card>
+        </InlineGrid>
 
-        <s-section heading="Recent Quizzes">
-          <s-stack direction="block" gap="base">
-            <s-text tone="subdued">Your latest quizzes and their current status.</s-text>
-            {!quizzes.length ? (
-              <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                  <s-text tone="subdued">No quizzes created yet.</s-text>
-                  <s-button variant="primary" onClick={() => onNavigate("/app/quizzes")}>
+        {/* Recent Quizzes */}
+        <Card padding="400">
+          <BlockStack gap="300">
+            <BlockStack gap="100">
+              <Text variant="headingMd" as="h2" fontWeight="semibold">
+                Recent Quizzes
+              </Text>
+              <Text variant="bodySm" tone="subdued">
+                Your latest quizzes and their current status.
+              </Text>
+            </BlockStack>
+
+            {!recentQuizzes.length ? (
+              <Box
+                padding="400"
+                background="bg-surface-secondary"
+                borderRadius="200"
+              >
+                <InlineStack align="space-between" blockAlign="center">
+                  <Text variant="bodyMd" tone="subdued">
+                    No quizzes created yet.
+                  </Text>
+                  <Button variant="primary" onClick={() => onNavigate("/app/quizzes")}>
                     Create Quiz
-                  </s-button>
-                </s-stack>
-              </s-box>
+                  </Button>
+                </InlineStack>
+              </Box>
             ) : (
-              <s-table>
-                <s-table-header-row>
-                  <s-table-header listSlot="primary">Title</s-table-header>
-                  <s-table-header>Type</s-table-header>
-                  <s-table-header>Questions</s-table-header>
-                  <s-table-header>Status</s-table-header>
-                  <s-table-header>Action</s-table-header>
-                </s-table-header-row>
-                <s-table-body>
-                  {quizzes.slice(0, 5).map((q) => (
-                    <s-table-row key={q._id}>
-                      <s-table-cell><s-text fontWeight="semibold">{q.title}</s-text></s-table-cell>
-                      <s-table-cell><s-badge tone="info">{formatTypeLabel(q.type)}</s-badge></s-table-cell>
-                      <s-table-cell>{q.questions?.length || 0}</s-table-cell>
-                      <s-table-cell>
-                        <s-badge tone={q.isActive ? "success" : "warning"}>
-                          {q.isActive ? "Active" : "Draft"}
-                        </s-badge>
-                      </s-table-cell>
-                      <s-table-cell>
-                        <s-button variant="secondary" onClick={() => onNavigate("/app/preview")}>
-                          Preview
-                        </s-button>
-                      </s-table-cell>
-                    </s-table-row>
-                  ))}
-                </s-table-body>
-              </s-table>
+              <IndexTable
+                resourceName={{ singular: "quiz", plural: "quizzes" }}
+                itemCount={recentQuizzes.length}
+                selectable={false}
+                headings={[
+                  { title: "Title" },
+                  { title: "Type" },
+                  { title: "Questions" },
+                  { title: "Status" },
+                  { title: "Action" },
+                ]}
+              >
+                {recentQuizzes.map((q, index) => (
+                  <IndexTable.Row id={q._id} key={q._id} position={index}>
+                    <IndexTable.Cell>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        {q.title}
+                      </Text>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Badge tone={getTypeBadgeTone(q.type)}>
+                        {formatTypeLabel(q.type)}
+                      </Badge>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>{q.questions?.length || 0}</IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Badge tone={q.isActive ? "success" : "attention"}>
+                        {q.isActive ? "Active" : "Draft"}
+                      </Badge>
+                    </IndexTable.Cell>
+                    <IndexTable.Cell>
+                      <Button size="slim" onClick={() => onNavigate("/app/preview")}>
+                        Preview
+                      </Button>
+                    </IndexTable.Cell>
+                  </IndexTable.Row>
+                ))}
+              </IndexTable>
             )}
-          </s-stack>
-        </s-section>
+          </BlockStack>
+        </Card>
 
-        <s-grid gridTemplateColumns={isMobile ? "1fr" : "1fr 1fr"} gap="base">
-          <s-section heading="Active Bundles">
-            <s-stack direction="block" gap="base">
-              <s-text tone="subdued">Product bundles currently active in recommendations.</s-text>
+        {/* Active Bundles & Module Status */}
+        <InlineGrid columns={{ xs: 1, lg: 2 }} gap="400">
+          <Card padding="400">
+            <BlockStack gap="300">
+              <BlockStack gap="100">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Active Bundles
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  Product bundles currently active in recommendations.
+                </Text>
+              </BlockStack>
+
               {!activeBundles.length ? (
-                <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                  <s-text tone="subdued">No active bundles yet.</s-text>
-                </s-box>
+                <Box
+                  padding="400"
+                  background="bg-surface-secondary"
+                  borderRadius="200"
+                >
+                  <Text variant="bodyMd" tone="subdued">
+                    No active bundles yet.
+                  </Text>
+                </Box>
               ) : (
-                <s-stack direction="block" gap="small-100">
+                <BlockStack gap="200">
                   {activeBundles.slice(0, 5).map((b) => (
-                    <s-box key={b._id} padding="small-100" borderWidth="base" borderRadius="base">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold">{b.title}</s-text>
-                        <s-badge tone="success">Active</s-badge>
-                      </s-stack>
-                    </s-box>
+                    <Box
+                      key={b._id}
+                      padding="300"
+                      borderWidth="025"
+                      borderColor="border"
+                      borderRadius="200"
+                    >
+                      <InlineStack align="space-between" blockAlign="center">
+                        <Text variant="bodyMd" fontWeight="semibold">
+                          {b.title}
+                        </Text>
+                        <Badge tone="success">Active</Badge>
+                      </InlineStack>
+                    </Box>
                   ))}
-                </s-stack>
+                </BlockStack>
               )}
-            </s-stack>
-          </s-section>
+            </BlockStack>
+          </Card>
 
-          <s-section heading="Module Status">
-            <s-stack direction="block" gap="base">
-              <s-text tone="subdued">Health of your ShopMatch storefront features.</s-text>
-              <s-stack direction="block" gap="small-100">
-                <s-box padding="small-100" borderWidth="base" borderRadius="base">
-                  <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                    <s-text fontWeight="semibold">Product Catalog</s-text>
-                    <s-badge tone={stats.productCount > 0 ? "success" : "warning"}>
+          <Card padding="400">
+            <BlockStack gap="300">
+              <BlockStack gap="100">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Module Status
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  Health of your ShopMatch storefront features.
+                </Text>
+              </BlockStack>
+
+              <BlockStack gap="200">
+                <Box
+                  padding="300"
+                  borderWidth="025"
+                  borderColor="border"
+                  borderRadius="200"
+                >
+                  <InlineStack align="space-between" blockAlign="center">
+                    <Text variant="bodyMd" fontWeight="semibold">
+                      Product Catalog
+                    </Text>
+                    <Badge tone={stats.productCount > 0 ? "success" : "attention"}>
                       {stats.productCount > 0 ? "Synced" : "Needs Sync"}
-                    </s-badge>
-                  </s-stack>
-                </s-box>
-                <s-box padding="small-100" borderWidth="base" borderRadius="base">
-                  <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                    <s-text fontWeight="semibold">Quiz Engine</s-text>
-                    <s-badge tone={stats.activeQuizCount > 0 ? "success" : "warning"}>
+                    </Badge>
+                  </InlineStack>
+                </Box>
+                <Box
+                  padding="300"
+                  borderWidth="025"
+                  borderColor="border"
+                  borderRadius="200"
+                >
+                  <InlineStack align="space-between" blockAlign="center">
+                    <Text variant="bodyMd" fontWeight="semibold">
+                      Quiz Engine
+                    </Text>
+                    <Badge tone={stats.activeQuizCount > 0 ? "success" : "attention"}>
                       {stats.activeQuizCount > 0 ? "Live" : "No Active Quiz"}
-                    </s-badge>
-                  </s-stack>
-                </s-box>
-                <s-box padding="small-100" borderWidth="base" borderRadius="base">
-                  <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                    <s-text fontWeight="semibold">Theme Embed</s-text>
-                    <s-badge tone={themeEmbedEnabled ? "success" : "critical"}>
+                    </Badge>
+                  </InlineStack>
+                </Box>
+                <Box
+                  padding="300"
+                  borderWidth="025"
+                  borderColor="border"
+                  borderRadius="200"
+                >
+                  <InlineStack align="space-between" blockAlign="center">
+                    <Text variant="bodyMd" fontWeight="semibold">
+                      Theme Embed
+                    </Text>
+                    <Badge tone={themeEmbedEnabled ? "success" : "critical"}>
                       {themeEmbedEnabled ? "Enabled" : "Disabled"}
-                    </s-badge>
-                  </s-stack>
-                </s-box>
-              </s-stack>
-            </s-stack>
-          </s-section>
-        </s-grid>
-      </s-stack>
-    </s-page>
+                    </Badge>
+                  </InlineStack>
+                </Box>
+              </BlockStack>
+            </BlockStack>
+          </Card>
+        </InlineGrid>
+      </BlockStack>
+    </Page>
   );
 }

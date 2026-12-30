@@ -20,6 +20,7 @@ export default function AssistantPreview({ api, onNavigate, themeEmbedUrl }) {
   const [selectedId, setSelectedId] = useState(() => searchParams.get("quizId") || "");
   const [page, setPage] = useState(1);
   const [refreshing, setRefreshing] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [error, setError] = useState("");
 
   const loadQuizzes = useCallback(async () => {
@@ -82,17 +83,57 @@ export default function AssistantPreview({ api, onNavigate, themeEmbedUrl }) {
           Enable in Theme
         </s-button>
       ) : null}
-      <PageActionButtons
-        onNavigate={onNavigate}
-        onRefresh={loadQuizzes}
-        refreshing={refreshing}
-      />
-      <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
-      <s-box>
-        <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
-          Back to Dashboard
-        </s-button>
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => onNavigate?.("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Assistant Preview</s-heading>
+              <s-text tone="subdued">Test your quizzes and preview match scores before publishing.</s-text>
+            </s-stack>
+          </s-stack>
+          <s-stack direction="inline" gap="small">
+            <s-button
+              variant="secondary"
+              icon="question-circle"
+              onClick={() => setShowHelp((v) => !v)}
+            >
+              How to use
+            </s-button>
+            <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadQuizzes}>
+              Refresh
+            </s-button>
+          </s-stack>
+        </s-stack>
       </s-box>
+      <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
+      {showHelp ? (
+        <s-box paddingBlockEnd="base">
+          <s-banner
+            heading="How Preview Works"
+            tone="info"
+            dismissible
+            onDismiss={() => setShowHelp(false)}
+          >
+            <s-stack direction="block" gap="small-100">
+              <s-text>
+                <strong>1. Pick a Quiz:</strong> Select any Active or Draft quiz from the list to test it without affecting your live store.
+              </s-text>
+              <s-text>
+                <strong>2. Answer Questions:</strong> Click through each step to verify branching paths, budget ranges, and compatibility inputs.
+              </s-text>
+              <s-text>
+                <strong>3. Check Scores &amp; Compare:</strong> Review Match Score percentages, match reasons, and select 2 to 3 products to test side-by-side comparison.
+              </s-text>
+            </s-stack>
+          </s-banner>
+        </s-box>
+      ) : null}
 
       {!quizzes.length ? (
         <s-section heading="No Quizzes Available">

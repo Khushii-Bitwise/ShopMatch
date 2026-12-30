@@ -52,7 +52,7 @@ export default function LandingPageForm({
   const [trustText, setTrustText] = useState(
     initialPage?.trustText !== undefined
       ? initialPage.trustText
-      : "Verified Reviews • Easy 7-Day Returns • Fast Checkout"
+      : "Tailored For You • Instant Match • Secure Checkout"
   );
   const [isActive, setIsActive] = useState(
     initialPage?.isActive !== undefined ? initialPage.isActive : true
@@ -94,7 +94,7 @@ export default function LandingPageForm({
         trustText:
           initialPage?.trustText !== undefined
             ? initialPage.trustText
-            : "Verified Reviews • Easy 7-Day Returns • Fast Checkout",
+            : "Tailored For You • Instant Match • Secure Checkout",
         isActive: initialPage?.isActive !== undefined ? initialPage.isActive : true,
       }),
     [initialPage]
@@ -359,7 +359,7 @@ export default function LandingPageForm({
           label="Trust Elements Bar (optional)"
           autocomplete="off"
           value={trustText}
-          placeholder="e.g. Verified Reviews • Easy 7-Day Returns • COD Available"
+          placeholder="e.g. Tailored For You • Instant Match • Secure Checkout"
           onInput={(e) => setTrustText(e.currentTarget.value)}
           onChange={(e) => setTrustText(e.currentTarget.value)}
         />

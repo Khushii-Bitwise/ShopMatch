@@ -16,6 +16,7 @@ export default function Bundles({ api, onNavigate }) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [banner, setBanner] = useState({ tone: "info", message: "" });
   const saveRef = useRef(null);
   const { pendingLeave, requestLeave, clearPendingLeave, confirmDiscard } = useUnsavedChanges(
@@ -90,25 +91,73 @@ export default function Bundles({ api, onNavigate }) {
 
   return (
     <s-page heading="Bundle Builder">
-      {!showForm ? (
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          onClick={() => {
-            setEditingBundle(null);
-            setDeletingBundle(null);
-            setShowForm(true);
-          }}
-        >
-          Create Bundle
-        </s-button>
-      ) : null}
-      <PageActionButtons onNavigate={guardedNavigate} onRefresh={loadData} refreshing={refreshing} />
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => guardedNavigate("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Bundles</s-heading>
+              <s-text tone="subdued">Combine synced products with optional discounts for quiz matches.</s-text>
+            </s-stack>
+          </s-stack>
+          <s-stack direction="inline" gap="small">
+            <s-button
+              variant="secondary"
+              icon="question-circle"
+              onClick={() => setShowHelp((v) => !v)}
+            >
+              How to use
+            </s-button>
+            <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadData}>
+              Refresh
+            </s-button>
+            {!showForm ? (
+              <s-button
+                variant="primary"
+                onClick={() => {
+                  setEditingBundle(null);
+                  setDeletingBundle(null);
+                  setShowForm(true);
+                }}
+              >
+                Create Bundle
+              </s-button>
+            ) : null}
+          </s-stack>
+        </s-stack>
+      </s-box>
       <StatusBanner
         tone={banner.tone}
         message={banner.message}
         onDismiss={() => setBanner({ tone: "info", message: "" })}
       />
+      {showHelp ? (
+        <s-box paddingBlockEnd="base">
+          <s-banner
+            heading="How Bundles Work"
+            tone="info"
+            dismissible
+            onDismiss={() => setShowHelp(false)}
+          >
+            <s-stack direction="block" gap="small-100">
+              <s-text>
+                <strong>1. Combine Products:</strong> Pick 2 or more synced products and set an optional percentage or fixed discount.
+              </s-text>
+              <s-text>
+                <strong>2. Budget-Anchored Matching:</strong> When shoppers complete a quiz with a Budget Range, only bundles priced within their budget are recommended.
+              </s-text>
+              <s-text>
+                <strong>3. Zero Storefront Setup:</strong> Active bundles appear automatically inside your Storefront Shopping Assistant with 1-click Add Bundle to Cart.
+              </s-text>
+            </s-stack>
+          </s-banner>
+        </s-box>
+      ) : null}
       <UnsavedChangesBanner
         visible={Boolean(pendingLeave)}
         saving={saving}
@@ -160,14 +209,6 @@ export default function Bundles({ api, onNavigate }) {
         </>
       ) : (
         <>
-          {onNavigate ? (
-            <s-box>
-              <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
-                Back to Dashboard
-              </s-button>
-            </s-box>
-          ) : null}
-
           {deletingBundle ? (
             <s-section heading="Confirm Bundle Deletion">
               <s-stack direction="block" gap="base">
@@ -208,30 +249,6 @@ export default function Bundles({ api, onNavigate }) {
         </>
       )}
 
-      <s-section slot="aside" heading="How Bundles Work">
-        <s-stack direction="block" gap="base">
-          <s-stack direction="block" gap="small-100">
-            <s-heading>1. Combine Products</s-heading>
-            <s-paragraph>
-              Pick 2 or more synced products and set an optional percentage or fixed discount.
-            </s-paragraph>
-          </s-stack>
-          <s-divider />
-          <s-stack direction="block" gap="small-100">
-            <s-heading>2. Budget-Anchored Matching</s-heading>
-            <s-paragraph>
-              When shoppers complete a quiz with a Budget Range, only bundles priced within their budget are recommended.
-            </s-paragraph>
-          </s-stack>
-          <s-divider />
-          <s-stack direction="block" gap="small-100">
-            <s-heading>3. Zero Storefront Setup</s-heading>
-            <s-paragraph>
-              Active bundles appear automatically inside your Storefront Shopping Assistant with 1-click Add Bundle to Cart.
-            </s-paragraph>
-          </s-stack>
-        </s-stack>
-      </s-section>
     </s-page>
   );
 }

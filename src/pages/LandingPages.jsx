@@ -16,6 +16,7 @@ export default function LandingPages({ api, shop, onNavigate }) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [banner, setBanner] = useState({ tone: "info", message: "" });
   const saveRef = useRef(null);
   const { pendingLeave, requestLeave, clearPendingLeave, confirmDiscard } = useUnsavedChanges(
@@ -95,29 +96,70 @@ export default function LandingPages({ api, shop, onNavigate }) {
       heading="Marketing Landing Pages"
       subtitle="Create dedicated quiz landing pages for your ad campaigns."
     >
-      {!showForm ? (
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          onClick={() => {
-            setEditingPage(null);
-            setDeletingPage(null);
-            setShowForm(true);
-          }}
-        >
-          Create Landing Page
-        </s-button>
-      ) : null}
-      <PageActionButtons
-        onNavigate={guardedNavigate}
-        onRefresh={loadData}
-        refreshing={refreshing}
-      />
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => guardedNavigate("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Landing Pages</s-heading>
+              <s-text tone="subdued">Create dedicated quiz landing pages for your ad campaigns.</s-text>
+            </s-stack>
+          </s-stack>
+          <s-stack direction="inline" gap="small">
+            <s-button
+              variant="secondary"
+              icon="question-circle"
+              onClick={() => setShowHelp((v) => !v)}
+            >
+              How to use
+            </s-button>
+            <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadData}>
+              Refresh
+            </s-button>
+            {!showForm ? (
+              <s-button
+                variant="primary"
+                onClick={() => {
+                  setEditingPage(null);
+                  setDeletingPage(null);
+                  setShowForm(true);
+                }}
+              >
+                Create Landing Page
+              </s-button>
+            ) : null}
+          </s-stack>
+        </s-stack>
+      </s-box>
       <StatusBanner
         tone={banner.tone}
         message={banner.message}
         onDismiss={() => setBanner({ tone: "info", message: "" })}
       />
+      {showHelp ? (
+        <s-box paddingBlockEnd="base">
+          <s-banner
+            heading="Ad Campaign Landing Pages"
+            tone="info"
+            dismissible
+            onDismiss={() => setShowHelp(false)}
+          >
+            <s-stack direction="block" gap="small-100">
+              <s-text>
+                <strong>1. Built for Paid Traffic:</strong> Send Facebook, Instagram, and Google Ads clicks to an interactive discovery page instead of a generic product page.
+              </s-text>
+              <s-text>
+                <strong>2. Copy &amp; Launch:</strong> Click Copy ad URL on any active page and paste it directly into your ad campaign destination URL.
+              </s-text>
+            </s-stack>
+          </s-banner>
+        </s-box>
+      ) : null}
       <UnsavedChangesBanner
         visible={Boolean(pendingLeave)}
         saving={saving}
@@ -169,14 +211,6 @@ export default function LandingPages({ api, shop, onNavigate }) {
         </>
       ) : (
         <>
-          {onNavigate ? (
-            <s-box>
-              <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
-                Back to Dashboard
-              </s-button>
-            </s-box>
-          ) : null}
-
           {deletingPage ? (
             <s-section heading="Confirm Landing Page Deletion">
               <s-stack direction="block" gap="base">
@@ -217,24 +251,6 @@ export default function LandingPages({ api, shop, onNavigate }) {
           />
         </>
       )}
-
-      <s-section slot="aside" heading="Ad Campaign Landing Pages">
-        <s-stack direction="block" gap="base">
-          <s-stack direction="block" gap="small-100">
-            <s-heading>1. Built for Paid Traffic</s-heading>
-            <s-paragraph>
-              Send Facebook, Instagram, and Google Ads clicks to an interactive discovery page instead of a generic product page.
-            </s-paragraph>
-          </s-stack>
-          <s-divider />
-          <s-stack direction="block" gap="small-100">
-            <s-heading>2. Copy &amp; Launch</s-heading>
-            <s-paragraph>
-              Click Copy Ad URL on any active page and paste it directly into your ad campaign destination URL.
-            </s-paragraph>
-          </s-stack>
-        </s-stack>
-      </s-section>
     </s-page>
   );
 }

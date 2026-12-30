@@ -59,21 +59,30 @@ export default function Catalog({ api, onNavigate, onSyncFromShopify, syncing, s
 
   return (
     <s-page heading="Catalog &amp; Compatibility Setup">
-      <PageActionButtons
-        onNavigate={onNavigate}
-        onRefresh={loadProducts}
-        refreshing={refreshing}
-      />
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => onNavigate?.("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Catalog &amp; Sync</s-heading>
+              <s-text tone="subdued">Sync Shopify products and manage tags and compatibility rules.</s-text>
+            </s-stack>
+          </s-stack>
+          <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadProducts}>
+            Refresh
+          </s-button>
+        </s-stack>
+      </s-box>
       <StatusBanner
         tone={banner.tone}
         message={banner.message}
         onDismiss={() => setBanner({ tone: "info", message: "" })}
       />
-      <s-box>
-        <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
-          Back to Dashboard
-        </s-button>
-      </s-box>
       <ProductSyncHeader count={total} syncing={syncing} onSync={handleSync} />
       <ProductListTable
         products={products}

@@ -116,24 +116,39 @@ export default function QuizBuilder({ api, onNavigate }) {
 
   return (
     <s-page heading="Interactive Quiz Builder">
-      {!showForm && !previewQuiz ? (
-        <s-button
-          slot="primary-action"
-          variant="primary"
-          onClick={() => {
-            setEditingQuiz(null);
-            setDeletingQuiz(null);
-            setShowForm(true);
-          }}
-        >
-          Create Quiz
-        </s-button>
-      ) : null}
-      <PageActionButtons
-        onNavigate={guardedNavigate}
-        onRefresh={loadQuizzes}
-        refreshing={refreshing}
-      />
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => guardedNavigate("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Quizzes</s-heading>
+              <s-text tone="subdued">Build interactive product finder and compatibility quizzes.</s-text>
+            </s-stack>
+          </s-stack>
+          <s-stack direction="inline" gap="small">
+            <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadQuizzes}>
+              Refresh
+            </s-button>
+            {!showForm && !previewQuiz ? (
+              <s-button
+                variant="primary"
+                onClick={() => {
+                  setEditingQuiz(null);
+                  setDeletingQuiz(null);
+                  setShowForm(true);
+                }}
+              >
+                Create Quiz
+              </s-button>
+            ) : null}
+          </s-stack>
+        </s-stack>
+      </s-box>
       <StatusBanner
         tone={banner.tone}
         message={banner.message}
@@ -199,13 +214,6 @@ export default function QuizBuilder({ api, onNavigate }) {
         />
       ) : (
         <>
-          {onNavigate ? (
-            <s-box>
-              <s-button icon="arrow-left" onClick={() => onNavigate("/app")}>
-                Back to Dashboard
-              </s-button>
-            </s-box>
-          ) : null}
           {deletingQuiz ? (
             <s-section heading="Confirm Quiz Deletion">
               <s-stack direction="block" gap="base">

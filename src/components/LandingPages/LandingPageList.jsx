@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { useIsMobile } from "../../hooks/useIsMobile";
+import { useMemo, useState } from "react";
 import { formatMoney } from "../../utils/helpers";
 
 const SOURCE_LABELS = {
@@ -11,9 +10,47 @@ const SOURCE_LABELS = {
   other: "Other",
 };
 
+const SOURCE_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "facebook", label: "Facebook" },
+  { key: "google_ads", label: "Google Ads" },
+  { key: "instagram", label: "Instagram" },
+];
+
 export default function LandingPageList({ landingPages, shop, onEdit, onDelete, onCreateNew }) {
-  const isMobile = useIsMobile();
   const [copiedId, setCopiedId] = useState(null);
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
+  const stats = useMemo(() => {
+    let views = 0;
+    let completions = 0;
+    let orders = 0;
+    let revenue = 0;
+    let currency = "USD";
+    for (const p of landingPages) {
+      views += Number(p.uniqueViews ?? p.views ?? 0);
+      completions += Number(p.quizCompletions || 0);
+      orders += Number(p.orders || 0);
+      revenue += Number(p.revenue || 0);
+      if (p.currency) currency = p.currency;
+    }
+    const cvr = views > 0 ? `${((orders / views) * 100).toFixed(1)}%` : "0%";
+    return { views, completions, orders, revenue, currency, cvr };
+  }, [landingPages]);
+
+  const filteredPages = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return landingPages.filter((p) => {
+      if (sourceFilter !== "all" && p.campaignSource !== sourceFilter) return false;
+      if (!q) return true;
+      return (
+        String(p.title || "").toLowerCase().includes(q) ||
+        String(p.quizId?.title || "").toLowerCase().includes(q) ||
+        String(p.slug || "").toLowerCase().includes(q)
+      );
+    });
+  }, [landingPages, sourceFilter, search]);
 
   function getCampaignUrl(page, withUtm = true) {
     const base = shop
@@ -26,13 +63,6 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
       utm_campaign: page.slug || "shopmatch",
     });
     return `${base}?${params.toString()}`;
-  }
-
-  function formatConversion(page) {
-    const views = Number(page.views || 0);
-    const atc = Number(page.addToCarts || 0);
-    if (!views) return "0%";
-    return `${Math.round((atc / views) * 100)}%`;
   }
 
   function handleCopy(page) {
@@ -48,132 +78,143 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
   }
 
   return (
-    <s-section heading="Your Campaign Landing Pages">
-      {!landingPages.length ? (
-        <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-          <s-stack direction="block" gap="base">
-            <s-paragraph>
-              No marketing landing pages created yet. Create dedicated interactive landing pages for Facebook, Instagram, and Google Ads traffic.
-            </s-paragraph>
-            <s-box>
-              <s-button variant="primary" onClick={onCreateNew}>
-                Create First Landing Page
-              </s-button>
-            </s-box>
+    <s-stack direction="block" gap="base">
+      <s-section>
+        <s-grid gridTemplateColumns="repeat(5, 1fr)" gap="base">
+          <s-stack direction="block" gap="small-100">
+            <s-text tone="subdued">Views</s-text>
+            <s-heading>{stats.views}</s-heading>
           </s-stack>
-        </s-box>
-      ) : isMobile ? (
-        <s-stack direction="block" gap="base">
-          {landingPages.map((page) => (
-            <s-box key={page._id} padding="base" borderWidth="base" borderRadius="base" background="subdued">
-              <s-stack direction="block" gap="small-100">
-                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-100">
-                  <s-text fontWeight="semibold">{page.title}</s-text>
-                  <s-badge tone={page.isActive ? "success" : "neutral"}>
-                    {page.isActive ? "Active" : "Draft"}
-                  </s-badge>
-                </s-stack>
+          <s-stack direction="block" gap="small-100">
+            <s-text tone="subdued">Quiz completions</s-text>
+            <s-heading>{stats.completions}</s-heading>
+          </s-stack>
+          <s-stack direction="block" gap="small-100">
+            <s-text tone="subdued">Orders</s-text>
+            <s-heading>{stats.orders}</s-heading>
+          </s-stack>
+          <s-stack direction="block" gap="small-100">
+            <s-text tone="subdued">Revenue</s-text>
+            <s-heading>{formatMoney(stats.revenue, stats.currency)}</s-heading>
+          </s-stack>
+          <s-stack direction="block" gap="small-100">
+            <s-text tone="subdued">Conversion rate</s-text>
+            <s-heading>{stats.cvr}</s-heading>
+          </s-stack>
+        </s-grid>
+      </s-section>
 
-                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="small-100">
-                  <s-badge tone="info">
-                    {SOURCE_LABELS[page.campaignSource] || page.campaignSource}
-                  </s-badge>
-                  <s-text tone="subdued" title="Unique Views (legacy views) • Quiz completions • Orders • Revenue • Conversion rate">
-                    {page.uniqueViews || 0} views{page.views ? ` (${page.views} total)` : ""} • {page.quizCompletions || 0} done • {page.orders || 0} orders • {formatMoney(page.revenue || 0, page.currency)} • {page.conversionRate || 0}% CVR
-                  </s-text>
-                </s-stack>
+      <s-section>
+        {!landingPages.length ? (
+          <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
+            <s-stack direction="block" gap="base">
+              <s-paragraph>
+                No marketing landing pages created yet. Create dedicated interactive landing pages for Facebook, Instagram, and Google Ads traffic.
+              </s-paragraph>
+              <s-box>
+                <s-button variant="primary" onClick={onCreateNew}>
+                  Create First Landing Page
+                </s-button>
+              </s-box>
+            </s-stack>
+          </s-box>
+        ) : (
+          <s-stack direction="block" gap="base">
+            <s-stack direction="inline" gap="small" alignItems="center">
+              {SOURCE_FILTERS.map((f) => (
+                <s-button
+                  key={f.key}
+                  variant={sourceFilter === f.key ? "primary" : "secondary"}
+                  onClick={() => setSourceFilter(f.key)}
+                >
+                  {f.label}
+                </s-button>
+              ))}
+              <s-box flex="1">
+                <s-text-field
+                  placeholder="Search landing pages"
+                  autocomplete="off"
+                  value={search}
+                  onInput={(e) => setSearch(e.currentTarget.value)}
+                  onChange={(e) => setSearch(e.currentTarget.value)}
+                />
+              </s-box>
+            </s-stack>
 
-                <s-text tone="subdued">Quiz: {page.quizId?.title || "—"}</s-text>
+            <s-table>
+              <s-table-header-row>
+                <s-table-header listSlot="primary">Page</s-table-header>
+                <s-table-header>Source</s-table-header>
+                <s-table-header>Status</s-table-header>
+                <s-table-header>Views</s-table-header>
+                <s-table-header>Completed</s-table-header>
+                <s-table-header>Orders</s-table-header>
+                <s-table-header>Revenue</s-table-header>
+                <s-table-header>CVR</s-table-header>
+                <s-table-header>Actions</s-table-header>
+              </s-table-header-row>
+              <s-table-body>
+                {filteredPages.map((page) => {
+                  const menuId = `lp-menu-${page._id}`;
+                  return (
+                    <s-table-row key={page._id}>
+                      <s-table-cell>
+                        <s-stack direction="block" gap="small-100">
+                          <s-link onClick={() => onEdit(page)}>{page.title}</s-link>
+                          <s-text tone="subdued">{page.quizId?.title || "—"}</s-text>
+                        </s-stack>
+                      </s-table-cell>
+                      <s-table-cell>
+                        {SOURCE_LABELS[page.campaignSource] || page.campaignSource}
+                      </s-table-cell>
+                      <s-table-cell>
+                        <s-badge tone={page.isActive ? "success" : "neutral"}>
+                          {page.isActive ? "Active" : "Draft"}
+                        </s-badge>
+                      </s-table-cell>
+                      <s-table-cell>{page.uniqueViews ?? page.views ?? 0}</s-table-cell>
+                      <s-table-cell>{page.quizCompletions || 0}</s-table-cell>
+                      <s-table-cell>{page.orders || 0}</s-table-cell>
+                      <s-table-cell>{formatMoney(page.revenue || 0, page.currency)}</s-table-cell>
+                      <s-table-cell>
+                        {Number(page.uniqueViews ?? page.views ?? 0) > 0
+                          ? `${page.conversionRate || 0}%`
+                          : "—"}
+                      </s-table-cell>
+                      <s-table-cell>
+                        <s-stack direction="inline" gap="small-100">
+                          <s-button variant="secondary" onClick={() => handleCopy(page)}>
+                            {copiedId === page._id ? "Copied!" : "Copy ad URL"}
+                          </s-button>
+                          <s-button
+                            variant="secondary"
+                            icon="menu-horizontal"
+                            accessibilityLabel="More actions"
+                            commandFor={menuId}
+                          />
+                          <s-menu id={menuId}>
+                            <s-menu-item href={getCampaignUrl(page, false)} target="_blank">
+                              Preview
+                            </s-menu-item>
+                            <s-menu-item onClick={() => onEdit(page)}>Edit</s-menu-item>
+                            <s-menu-item tone="critical" onClick={() => onDelete(page)}>
+                              Delete
+                            </s-menu-item>
+                          </s-menu>
+                        </s-stack>
+                      </s-table-cell>
+                    </s-table-row>
+                  );
+                })}
+              </s-table-body>
+            </s-table>
+          </s-stack>
+        )}
+      </s-section>
 
-                <s-divider />
-
-                <s-stack direction="inline" gap="small-100">
-                  <s-button variant="secondary" onClick={() => handleCopy(page)}>
-                    {copiedId === page._id ? "Copied!" : "Copy Ad URL"}
-                  </s-button>
-                  <s-button
-                    variant="secondary"
-                    href={getCampaignUrl(page, false)}
-                    target="_blank"
-                  >
-                    Preview
-                  </s-button>
-                  <s-button variant="secondary" onClick={() => onEdit(page)}>
-                    Edit
-                  </s-button>
-                  <s-button tone="critical" onClick={() => onDelete(page)}>
-                    Delete
-                  </s-button>
-                </s-stack>
-              </s-stack>
-            </s-box>
-          ))}
-        </s-stack>
-      ) : (
-        <s-table>
-          <s-table-header-row>
-            <s-table-header listSlot="primary">Page Title</s-table-header>
-            <s-table-header>Source</s-table-header>
-            <s-table-header>Linked Quiz</s-table-header>
-            <s-table-header>Views</s-table-header>
-            <s-table-header>Done</s-table-header>
-            <s-table-header>Orders</s-table-header>
-            <s-table-header>Revenue</s-table-header>
-            <s-table-header>CVR</s-table-header>
-            <s-table-header>Status</s-table-header>
-            <s-table-header>Actions</s-table-header>
-          </s-table-header-row>
-          <s-table-body>
-            {landingPages.map((page) => (
-              <s-table-row key={page._id}>
-                <s-table-cell>
-                  <s-text fontWeight="semibold">{page.title}</s-text>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-badge tone="info">
-                    {SOURCE_LABELS[page.campaignSource] || page.campaignSource}
-                  </s-badge>
-                </s-table-cell>
-                <s-table-cell>{page.quizId?.title || "—"}</s-table-cell>
-                <s-table-cell>
-                  <span title={page.views ? `Legacy total: ${page.views}` : "Unique views"}>
-                    {page.uniqueViews || 0}
-                  </span>
-                </s-table-cell>
-                <s-table-cell>{page.quizCompletions || 0}</s-table-cell>
-                <s-table-cell>{page.orders || 0}</s-table-cell>
-                <s-table-cell>{formatMoney(page.revenue || 0, page.currency)}</s-table-cell>
-                <s-table-cell>{page.conversionRate || 0}%</s-table-cell>
-                <s-table-cell>
-                  <s-badge tone={page.isActive ? "success" : "neutral"}>
-                    {page.isActive ? "Active" : "Draft"}
-                  </s-badge>
-                </s-table-cell>
-                <s-table-cell>
-                  <s-stack direction="inline" gap="small-100" alignItems="center">
-                    <s-button
-                      variant="secondary"
-                      href={getCampaignUrl(page, false)}
-                      target="_blank"
-                    >
-                      Preview
-                    </s-button>
-                    <s-button variant="secondary" onClick={() => handleCopy(page)}>
-                      {copiedId === page._id ? "Copied!" : "Copy Ad URL"}
-                    </s-button>
-                    <s-button variant="secondary" onClick={() => onEdit(page)}>
-                      Edit
-                    </s-button>
-                    <s-button variant="secondary" tone="critical" onClick={() => onDelete(page)}>
-                      Delete
-                    </s-button>
-                  </s-stack>
-                </s-table-cell>
-              </s-table-row>
-            ))}
-          </s-table-body>
-        </s-table>
-      )}
-    </s-section>
+      <s-text tone="subdued" alignment="center">
+        Paste a page&apos;s ad URL as the destination URL in your Facebook, Instagram or Google ad.
+      </s-text>
+    </s-stack>
   );
 }

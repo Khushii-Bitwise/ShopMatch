@@ -176,10 +176,30 @@ export default function Analytics({ api, onNavigate }) {
 
   return (
     <s-page heading="Analytics" subtitle="Track quiz engagement, customer preferences, and attributed sales.">
-      <s-button slot="secondary-actions" variant="secondary" href={exportHref} target="_blank">
-        Export CSV
-      </s-button>
-      <PageActionButtons onNavigate={onNavigate} onRefresh={loadAnalytics} refreshing={loading} />
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => onNavigate?.("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Analytics</s-heading>
+              <s-text tone="subdued">Track quiz engagement, customer preferences, and attributed sales.</s-text>
+            </s-stack>
+          </s-stack>
+          <s-stack direction="inline" gap="small">
+            <s-button variant="secondary" href={exportHref} target="_blank">
+              Export CSV
+            </s-button>
+            <s-button variant="primary" icon="refresh" loading={loading} onClick={loadAnalytics}>
+              Refresh
+            </s-button>
+          </s-stack>
+        </s-stack>
+      </s-box>
       <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
 
       <s-stack direction="block" gap="large">

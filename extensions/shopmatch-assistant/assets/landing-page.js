@@ -19,13 +19,26 @@
 
   const pg = cfg.page || {};
   const storeName = cfg.storeName || "Store";
+  const trustItems = String(pg.trustText || "")
+    .split(/[•|,]/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const trustHtml = trustItems.length
+    ? '<div class="sm-lp-trust-list">' +
+      trustItems.map((t) => '<span class="sm-lp-trust-pill">✓ ' + esc(t) + "</span>").join("") +
+      "</div>"
+    : "";
   mount.innerHTML =
     '<div class="sm-lp-wrap">' +
-    '<div class="sm-lp-brand"><span>' +
-    esc(storeName) +
-    '</span><a href="/" class="sm-lp-store-link">Visit Store →</a></div>' +
     (pg.offerText ? '<div class="sm-lp-offer">' + esc(pg.offerText) + "</div>" : "") +
-    '<div class="sm-lp-hero">' +
+    '<div class="sm-lp-grid' +
+    (pg.heroImageUrl ? "" : " sm-lp-grid--single") +
+    '">' +
+    '<div class="sm-lp-left">' +
+    '<h1 class="sm-lp-h1">' +
+    esc(pg.headline || pg.title) +
+    "</h1>" +
+    (pg.subheadline ? '<p class="sm-lp-sub">' + esc(pg.subheadline) + "</p>" : "") +
     (pg.heroImageUrl
       ? '<img class="sm-lp-hero-img" src="' +
         esc(pg.heroImageUrl) +
@@ -33,13 +46,10 @@
         esc(pg.headline || pg.title) +
         '" onerror="this.style.display=\'none\'" />'
       : "") +
-    "<h1>" +
-    esc(pg.headline || pg.title) +
-    "</h1>" +
-    (pg.subheadline ? "<p>" + esc(pg.subheadline) + "</p>" : "") +
+    trustHtml +
     "</div>" +
-    (pg.trustText ? '<div class="sm-lp-trust">' + esc(pg.trustText) + "</div>" : "") +
-    '<div id="sm-lp-quiz" class="sm-lp-card"></div>' +
+    '<div class="sm-lp-right"><div id="sm-lp-quiz" class="sm-lp-card"></div></div>' +
+    "</div>" +
     "</div>" +
     '<div id="sm-cart-bar" class="sm-cart-bar">' +
     '<span id="sm-cart-msg" class="sm-cart-bar-msg">Added to cart</span>' +
@@ -365,12 +375,15 @@
         ">Next →</button>"
       : "";
     root.innerHTML =
-      bar +
-      '<div class="sm-lp-step">Question ' +
+      '<div class="sm-lp-step-row"><span class="sm-lp-step">Question ' +
       (S.i + 1) +
       " of " +
       qs.length +
-      '</div><h2 class="sm-lp-q">' +
+      '</span><span class="sm-lp-step-pill">Step ' +
+      (S.i + 1) +
+      "</span></div>" +
+      bar +
+      '<h2 class="sm-lp-q">' +
       esc(q.text) +
       '</h2><div class="sm-lp-opts">' +
       opts +
@@ -378,7 +391,7 @@
       customHtml +
       '<div class="sm-lp-actions">' +
       (S.h.length ? '<button class="sm-lp-btn" id="sm-back">← Back</button>' : "<span></span>") +
-      multiBtn +
+      (multiBtn || '<span class="sm-lp-time">Takes less than 1 minute</span>') +
       "</div>";
 
     const bk = document.getElementById("sm-back");

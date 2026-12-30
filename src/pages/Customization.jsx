@@ -77,7 +77,22 @@ export default function Customization({ api, onNavigate }) {
 
   return (
     <s-page heading="Storefront Customization">
-      <PageActionButtons onNavigate={onNavigate} current="customization" />
+      <s-box paddingBlockEnd="base">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
+          <s-stack direction="inline" alignItems="center" gap="small">
+            <s-button
+              variant="tertiary"
+              icon="arrow-left"
+              accessibilityLabel="Back to Dashboard"
+              onClick={() => onNavigate?.("/app")}
+            />
+            <s-stack direction="block" gap="small-100">
+              <s-heading>Storefront Customization</s-heading>
+              <s-text tone="subdued">Customize the floating launcher button and assistant modal appearance.</s-text>
+            </s-stack>
+          </s-stack>
+        </s-stack>
+      </s-box>
 
       {error ? (
         <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
