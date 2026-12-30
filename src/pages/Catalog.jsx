@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  BlockStack,
+  Box,
+  Button,
+  InlineStack,
+  Page,
+  Text,
+} from "@shopify/polaris";
+import { ArrowLeftIcon, RefreshIcon } from "@shopify/polaris-icons";
 import ProductSyncHeader from "../components/Catalog/ProductSyncHeader";
 import ProductListTable from "../components/Catalog/ProductListTable";
 import StatusBanner from "../components/Common/StatusBanner";
-import PageActionButtons from "../components/Common/PageActionButtons";
 
 export default function Catalog({ api, onNavigate, onSyncFromShopify, syncing, syncResult }) {
   const [products, setProducts] = useState([]);
@@ -16,7 +24,7 @@ export default function Catalog({ api, onNavigate, onSyncFromShopify, syncing, s
   const loadProducts = useCallback(async () => {
     setRefreshing(true);
     try {
-      const res = await api.getProducts({ page, limit: 25, search });
+      const res = await api.getProducts({ page, limit: 10, search });
       setProducts(res.products || []);
       setTotal(res.total ?? res.count ?? 0);
       setTotalPages(res.totalPages || 1);
@@ -58,42 +66,56 @@ export default function Catalog({ api, onNavigate, onSyncFromShopify, syncing, s
   }
 
   return (
-    <s-page heading="Catalog &amp; Compatibility Setup">
-      <s-box paddingBlockEnd="base">
-        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-          <s-stack direction="inline" alignItems="center" gap="small">
-            <s-button
-              variant="tertiary"
-              icon="arrow-left"
-              accessibilityLabel="Back to Dashboard"
-              onClick={() => onNavigate?.("/app")}
-            />
-            <s-stack direction="block" gap="small-100">
-              <s-heading>Catalog &amp; Sync</s-heading>
-              <s-text tone="subdued">Sync Shopify products and manage tags and compatibility rules.</s-text>
-            </s-stack>
-          </s-stack>
-          <s-button variant="primary" icon="refresh" loading={refreshing} onClick={loadProducts}>
-            Refresh
-          </s-button>
-        </s-stack>
-      </s-box>
-      <StatusBanner
-        tone={banner.tone}
-        message={banner.message}
-        onDismiss={() => setBanner({ tone: "info", message: "" })}
-      />
-      <ProductSyncHeader count={total} syncing={syncing} onSync={handleSync} />
-      <ProductListTable
-        products={products}
-        page={page}
-        totalPages={totalPages}
-        total={total}
-        search={search}
-        onSearchChange={handleSearchChange}
-        onPageChange={setPage}
-        onEdit={(product) => onNavigate(`/app/catalog/${product._id}`)}
-      />
-    </s-page>
+    <Page>
+      <BlockStack gap="500">
+        <Box paddingBlockEnd="200">
+          <InlineStack align="space-between" blockAlign="center" gap="400" wrap>
+            <InlineStack gap="300" blockAlign="center">
+              <Button
+                variant="tertiary"
+                icon={ArrowLeftIcon}
+                accessibilityLabel="Back to Dashboard"
+                onClick={() => onNavigate?.("/app")}
+              />
+              <BlockStack gap="100">
+                <Text variant="headingXl" as="h1" fontWeight="bold">
+                  Catalog &amp; Sync
+                </Text>
+                <Text variant="bodyMd" tone="subdued">
+                  Sync Shopify products and manage tags and compatibility rules.
+                </Text>
+              </BlockStack>
+            </InlineStack>
+            <Button
+              variant="secondary"
+              icon={RefreshIcon}
+              loading={refreshing}
+              onClick={loadProducts}
+            >
+              Refresh
+            </Button>
+          </InlineStack>
+        </Box>
+
+        <StatusBanner
+          tone={banner.tone}
+          message={banner.message}
+          onDismiss={() => setBanner({ tone: "info", message: "" })}
+        />
+
+        <ProductSyncHeader count={total} syncing={syncing} onSync={handleSync} />
+
+        <ProductListTable
+          products={products}
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          search={search}
+          onSearchChange={handleSearchChange}
+          onPageChange={setPage}
+          onEdit={(product) => onNavigate(`/app/catalog/${product._id}`)}
+        />
+      </BlockStack>
+    </Page>
   );
 }

@@ -1,4 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
+import {
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  InlineStack,
+  Text,
+  TextField,
+  Thumbnail,
+} from "@shopify/polaris";
 import { formatCommaList, parseCommaList, validateMetadataList } from "../../utils/helpers";
 
 export default function ProductTagModal({
@@ -59,74 +69,75 @@ export default function ProductTagModal({
   });
 
   return (
-    <s-section heading={`Edit Matching Data: ${product.title}`}>
-      <s-stack direction="block" gap="base">
-        <s-stack direction="inline" justifyContent="end" gap="small-100">
-          <s-button onClick={onCancel}>Cancel</s-button>
-          <s-button variant="primary" disabled={saving} onClick={handleSave}>
-            {saving ? "Saving..." : "Save Metadata"}
-          </s-button>
-        </s-stack>
-        <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-          <s-stack direction="inline" gap="base" alignItems="center">
+    <Card padding="400">
+      <BlockStack gap="400">
+        <Box
+          padding="300"
+          borderWidth="025"
+          borderColor="border"
+          borderRadius="200"
+          background="bg-surface-secondary"
+        >
+          <InlineStack gap="300" blockAlign="center">
             {product.imageUrl ? (
-              <s-thumbnail src={product.imageUrl} alt={product.title} size="small" />
+              <Thumbnail source={product.imageUrl} alt={product.title} size="small" />
             ) : null}
-            <s-stack direction="block" gap="small-100">
-              <s-text fontWeight="semibold">{product.title}</s-text>
-              <s-text tone="subdued">
+            <BlockStack gap="100">
+              <Text variant="bodyMd" fontWeight="semibold">
+                {product.title}
+              </Text>
+              <Text variant="bodySm" tone="subdued">
                 {product.currency} {Number(product.price || 0).toFixed(2)}
-              </s-text>
-            </s-stack>
-          </s-stack>
-        </s-box>
+              </Text>
+            </BlockStack>
+          </InlineStack>
+        </Box>
 
-        <s-text-field
-          label="Product Tags (comma-separated, for Match Score)"
-          autocomplete="off"
-          value={tagsText}
-          error={errors.tags || undefined}
-          placeholder="e.g. dry-skin, vitamin-c, daily-use"
-          onInput={(e) => {
-            setTagsText(e.currentTarget.value);
-            if (errors.tags) setErrors((prev) => ({ ...prev, tags: "" }));
-          }}
-          onChange={(e) => setTagsText(e.currentTarget.value)}
-        />
+        <BlockStack gap="300">
+          <TextField
+            label="Product Tags (comma-separated, for Match Score)"
+            autoComplete="off"
+            value={tagsText}
+            error={errors.tags || undefined}
+            placeholder="e.g. dry-skin, vitamin-c, daily-use"
+            onChange={(value) => {
+              setTagsText(value);
+              if (errors.tags) setErrors((prev) => ({ ...prev, tags: "" }));
+            }}
+          />
 
-        <s-text-field
-          label="Compatible With (comma-separated, for Compatibility Checker)"
-          autocomplete="off"
-          value={compatibleText}
-          error={errors.compatibleWith || undefined}
-          placeholder="e.g. iPhone 15, iPhone 16, USB-C"
-          onInput={(e) => {
-            setCompatibleText(e.currentTarget.value);
-            if (errors.compatibleWith) setErrors((prev) => ({ ...prev, compatibleWith: "" }));
-          }}
-          onChange={(e) => setCompatibleText(e.currentTarget.value)}
-        />
+          <TextField
+            label="Compatible With (comma-separated, for Compatibility Checker)"
+            autoComplete="off"
+            value={compatibleText}
+            error={errors.compatibleWith || undefined}
+            placeholder="e.g. iPhone 15, iPhone 16, USB-C"
+            onChange={(value) => {
+              setCompatibleText(value);
+              if (errors.compatibleWith) setErrors((prev) => ({ ...prev, compatibleWith: "" }));
+            }}
+          />
 
-        <s-text-field
-          label="Gift Occasions (comma-separated, for Smart Gift Finder)"
-          autocomplete="off"
-          value={occasionsText}
-          error={errors.occasions || undefined}
-          placeholder="e.g. birthday, anniversary, diwali"
-          onInput={(e) => {
-            setOccasionsText(e.currentTarget.value);
-            if (errors.occasions) setErrors((prev) => ({ ...prev, occasions: "" }));
-          }}
-          onChange={(e) => setOccasionsText(e.currentTarget.value)}
-        />
+          <TextField
+            label="Gift Occasions (comma-separated, for Smart Gift Finder)"
+            autoComplete="off"
+            value={occasionsText}
+            error={errors.occasions || undefined}
+            placeholder="e.g. birthday, anniversary, diwali"
+            onChange={(value) => {
+              setOccasionsText(value);
+              if (errors.occasions) setErrors((prev) => ({ ...prev, occasions: "" }));
+            }}
+          />
+        </BlockStack>
 
-        <s-stack direction="inline" gap="base">
-          <s-button variant="primary" disabled={saving} onClick={handleSave}>
+        <InlineStack align="end" gap="200">
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button variant="primary" loading={saving} disabled={saving} onClick={handleSave}>
             {saving ? "Saving..." : "Save Metadata"}
-          </s-button>
-          <s-button onClick={onCancel}>Cancel</s-button>
-        </s-stack>
-      </s-stack>
-    </s-section>
+          </Button>
+        </InlineStack>
+      </BlockStack>
+    </Card>
   );
 }

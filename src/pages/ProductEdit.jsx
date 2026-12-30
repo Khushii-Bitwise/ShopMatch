@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router";
+import {
+  Badge,
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  Divider,
+  InlineGrid,
+  InlineStack,
+  Page,
+  Text,
+} from "@shopify/polaris";
+import { ArrowLeftIcon, RefreshIcon } from "@shopify/polaris-icons";
 import ProductTagModal from "../components/Catalog/ProductTagModal";
 import StatusBanner from "../components/Common/StatusBanner";
-import PageActionButtons from "../components/Common/PageActionButtons";
 import UnsavedChangesBanner from "../components/Common/UnsavedChangesBanner";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 
@@ -60,110 +72,159 @@ export default function ProductEdit({ api, onNavigate }) {
   }
 
   return (
-    <s-page heading={product ? product.title : "Edit Product Matching Data"}>
-      <PageActionButtons
-        onNavigate={guardedNavigate}
-        onRefresh={loadProduct}
-        refreshing={loading}
-      />
-      <StatusBanner
-        tone={banner.tone}
-        message={banner.message}
-        onDismiss={() => setBanner({ tone: "info", message: "" })}
-      />
-      <UnsavedChangesBanner
-        visible={Boolean(pendingLeave)}
-        saving={saving}
-        onSaveAndLeave={async () => {
-          const ok = await saveRef.current?.();
-          if (ok) confirmDiscard();
-        }}
-        onDiscard={() => {
-          setIsDirty(false);
-          confirmDiscard();
-        }}
-        onKeepEditing={clearPendingLeave}
-      />
-      <s-box>
-        <s-button
-          icon="arrow-left"
-          onClick={() => guardedNavigate("/app/catalog")}
-        >
-          Back to Catalog
-        </s-button>
-      </s-box>
+    <Page>
+      <BlockStack gap="500">
+        <BlockStack gap="200">
+          <Box>
+            <Button
+              variant="tertiary"
+              icon={ArrowLeftIcon}
+              onClick={() => guardedNavigate("/app/catalog")}
+            >
+              Back to Catalog
+            </Button>
+          </Box>
+          <InlineStack align="space-between" blockAlign="center" gap="400" wrap>
+            <BlockStack gap="100">
+              <Text variant="headingXl" as="h1" fontWeight="bold">
+                Edit Matching Data
+              </Text>
+              {product ? (
+                <Text variant="bodyMd" tone="subdued">
+                  {product.title}
+                </Text>
+              ) : null}
+            </BlockStack>
+            <InlineStack gap="200" blockAlign="center">
+              <Button
+                variant="secondary"
+                onClick={() => guardedNavigate("/app")}
+              >
+                Go to Dashboard
+              </Button>
+              <Button
+                variant="secondary"
+                icon={RefreshIcon}
+                loading={loading}
+                onClick={loadProduct}
+              >
+                Refresh
+              </Button>
+            </InlineStack>
+          </InlineStack>
+        </BlockStack>
 
-      {loading && !product ? (
-        <s-section heading="Loading Product">
-          <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-            <s-text tone="subdued">Loading product details...</s-text>
-          </s-box>
-        </s-section>
-      ) : !product ? (
-        <s-section heading="Product Not Found">
-          <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-            <s-stack direction="block" gap="base">
-              <s-paragraph>
+        <StatusBanner
+          tone={banner.tone}
+          message={banner.message}
+          onDismiss={() => setBanner({ tone: "info", message: "" })}
+        />
+
+        <UnsavedChangesBanner
+          visible={Boolean(pendingLeave)}
+          saving={saving}
+          onSaveAndLeave={async () => {
+            const ok = await saveRef.current?.();
+            if (ok) confirmDiscard();
+          }}
+          onDiscard={() => {
+            setIsDirty(false);
+            confirmDiscard();
+          }}
+          onKeepEditing={clearPendingLeave}
+        />
+
+        {loading && !product ? (
+          <Card padding="400">
+            <BlockStack gap="200">
+              <Text variant="headingMd" as="h2" fontWeight="semibold">
+                Loading Product
+              </Text>
+              <Text variant="bodyMd" tone="subdued">
+                Loading product details...
+              </Text>
+            </BlockStack>
+          </Card>
+        ) : !product ? (
+          <Card padding="400">
+            <BlockStack gap="300">
+              <Text variant="headingMd" as="h2" fontWeight="semibold">
+                Product Not Found
+              </Text>
+              <Text variant="bodyMd" tone="subdued">
                 Could not find this product. Return to Catalog &amp; Sync to select a product.
-              </s-paragraph>
-              <s-box>
-                <s-button variant="primary" onClick={() => onNavigate("/app/catalog")}>
+              </Text>
+              <Box>
+                <Button variant="primary" onClick={() => onNavigate("/app/catalog")}>
                   Back to Catalog
-                </s-button>
-              </s-box>
-            </s-stack>
-          </s-box>
-        </s-section>
-      ) : (
-        <>
-          <ProductTagModal
-            key={product._id}
-            product={product}
-            saving={saving}
-            onSave={handleSaveMetadata}
-            onDirtyChange={setIsDirty}
-            onRegisterSave={(fn) => {
-              saveRef.current = fn;
-            }}
-            onCancel={() => guardedNavigate("/app/catalog")}
-          />
+                </Button>
+              </Box>
+            </BlockStack>
+          </Card>
+        ) : (
+          <InlineGrid columns={{ xs: 1, lg: "2fr 1fr" }} gap="400" alignItems="start">
+            <ProductTagModal
+              key={product._id}
+              product={product}
+              saving={saving}
+              onSave={handleSaveMetadata}
+              onDirtyChange={setIsDirty}
+              onRegisterSave={(fn) => {
+                saveRef.current = fn;
+              }}
+              onCancel={() => guardedNavigate("/app/catalog")}
+            />
 
-          <s-section slot="aside" heading="Matching Data Guide">
-            <s-stack direction="block" gap="base">
-              <s-box>
-                <s-stack direction="block" gap="small-100">
-                  <s-text fontWeight="semibold">Product Tags</s-text>
-                  <s-text tone="subdued">
+            <Card padding="400">
+              <BlockStack gap="300">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Matching Data Guide
+                </Text>
+
+                <BlockStack gap="100">
+                  <InlineStack gap="200" blockAlign="center">
+                    <Text variant="bodyMd" fontWeight="semibold">
+                      Product Tags
+                    </Text>
+                    <Badge tone="info">#3</Badge>
+                  </InlineStack>
+                  <Text variant="bodySm" tone="subdued">
                     Used by Product Match Score (#3) to match against quiz option tags.
-                  </s-text>
-                </s-stack>
-              </s-box>
+                  </Text>
+                </BlockStack>
 
-              <s-divider />
+                <Divider />
 
-              <s-box>
-                <s-stack direction="block" gap="small-100">
-                  <s-text fontWeight="semibold">Compatible With</s-text>
-                  <s-text tone="subdued">
+                <BlockStack gap="100">
+                  <InlineStack gap="200" blockAlign="center">
+                    <Text variant="bodyMd" fontWeight="semibold">
+                      Compatible With
+                    </Text>
+                    <Badge tone="info">#8</Badge>
+                  </InlineStack>
+                  <Text variant="bodySm" tone="subdued">
                     Used by Compatibility Checker (#8) to filter products for a shopper&apos;s device or model (e.g. iPhone, Android, USB-C).
-                  </s-text>
-                </s-stack>
-              </s-box>
+                  </Text>
+                </BlockStack>
 
-              <s-divider />
+                <Divider />
 
-              <s-box>
-                <s-stack direction="block" gap="small-100">
-                  <s-text fontWeight="semibold">Gift Occasions</s-text>
-                  <s-text tone="subdued">
+                <BlockStack gap="100">
+                  <InlineStack gap="200" blockAlign="center">
+                    <Text variant="bodyMd" fontWeight="semibold">
+                      Gift Occasions
+                    </Text>
+                    <Badge tone="info">#7</Badge>
+                  </InlineStack>
+                  <Text variant="bodySm" tone="subdued">
                     Used by Smart Gift Finder (#7) to recommend items for specific occasions (e.g. birthday, anniversary).
-                  </s-text>
-                </s-stack>
-              </s-box>
-            </s-stack>
-          </s-section>
-        </>
-      )}
-    </s-page>
+                  </Text>
+                </BlockStack>
+              </BlockStack>
+            </Card>
+          </InlineGrid>
+        )}
+      </BlockStack>
+    </Page>
   );
 }

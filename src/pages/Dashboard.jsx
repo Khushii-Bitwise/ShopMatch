@@ -37,6 +37,7 @@ export default function Dashboard({
     activeQuizCount: 0,
     bundleCount: 0,
     activeBundleCount: 0,
+    publishedLandingPageCount: 0,
   });
   const [quizzes, setQuizzes] = useState([]);
   const [bundles, setBundles] = useState([]);
@@ -49,13 +50,15 @@ export default function Dashboard({
       if (onRefreshThemeStatus) {
         onRefreshThemeStatus();
       }
-      const [prodRes, quizRes, bundleRes] = await Promise.all([
+      const [prodRes, quizRes, bundleRes, lpRes] = await Promise.all([
         api.getProducts(),
         api.getQuizzes(),
         api.getBundles().catch(() => ({ bundles: [] })),
+        api.getLandingPages().catch(() => ({ landingPages: [] })),
       ]);
       const quizList = quizRes.quizzes || [];
       const bundleList = bundleRes.bundles || [];
+      const lpList = lpRes.landingPages || [];
       setQuizzes(quizList);
       setBundles(bundleList);
       setStats({
@@ -64,6 +67,9 @@ export default function Dashboard({
         activeQuizCount: quizList.filter((q) => q.isActive).length,
         bundleCount: bundleList.length,
         activeBundleCount: bundleList.filter((b) => b.isActive).length,
+        publishedLandingPageCount: lpList.filter(
+          (lp) => lp.isPublished !== false && lp.isActive !== false
+        ).length,
       });
     } catch (err) {
       setError(err.message);
@@ -98,7 +104,7 @@ export default function Dashboard({
     },
     {
       label: "Publish your first landing page",
-      done: false,
+      done: stats.publishedLandingPageCount > 0,
       actionLabel: "Landing Pages",
       path: "/app/landing-pages",
     },
@@ -367,14 +373,23 @@ export default function Dashboard({
         {/* Recent Quizzes */}
         <Card padding="400">
           <BlockStack gap="300">
-            <BlockStack gap="100">
-              <Text variant="headingMd" as="h2" fontWeight="semibold">
-                Recent Quizzes
-              </Text>
-              <Text variant="bodySm" tone="subdued">
-                Your latest quizzes and their current status.
-              </Text>
-            </BlockStack>
+            <InlineStack align="space-between" blockAlign="center" gap="200">
+              <BlockStack gap="100">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Recent Quizzes
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  {quizzes.length > 5
+                    ? `Showing latest 5 of ${quizzes.length} quizzes.`
+                    : "Your latest quizzes and their current status."}
+                </Text>
+              </BlockStack>
+              {quizzes.length > 5 ? (
+                <Button size="slim" onClick={() => onNavigate("/app/quizzes")}>
+                  View all
+                </Button>
+              ) : null}
+            </InlineStack>
 
             {!recentQuizzes.length ? (
               <Box
@@ -438,14 +453,23 @@ export default function Dashboard({
         <InlineGrid columns={{ xs: 1, lg: 2 }} gap="400">
           <Card padding="400">
             <BlockStack gap="300">
-              <BlockStack gap="100">
-                <Text variant="headingMd" as="h2" fontWeight="semibold">
-                  Active Bundles
-                </Text>
-                <Text variant="bodySm" tone="subdued">
-                  Product bundles currently active in recommendations.
-                </Text>
-              </BlockStack>
+              <InlineStack align="space-between" blockAlign="center" gap="200">
+                <BlockStack gap="100">
+                  <Text variant="headingMd" as="h2" fontWeight="semibold">
+                    Active Bundles
+                  </Text>
+                  <Text variant="bodySm" tone="subdued">
+                    {activeBundles.length > 5
+                      ? `Showing top 5 of ${activeBundles.length} active bundles.`
+                      : "Product bundles currently active in recommendations."}
+                  </Text>
+                </BlockStack>
+                {activeBundles.length > 5 ? (
+                  <Button size="slim" onClick={() => onNavigate("/app/bundles")}>
+                    View all
+                  </Button>
+                ) : null}
+              </InlineStack>
 
               {!activeBundles.length ? (
                 <Box
