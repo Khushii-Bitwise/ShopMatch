@@ -1,4 +1,13 @@
 import { useEffect, useState } from "react";
+import {
+  Banner,
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  InlineStack,
+  Text,
+} from "@shopify/polaris";
 import { createId, formatCommaList, parseCommaList } from "../../utils/helpers";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
@@ -328,20 +337,12 @@ export default function QuizForm({
   });
 
   return (
-    <s-section heading={isEditing ? `Edit Quiz: ${initialQuiz.title}` : "Create New Quiz"}>
-      <s-stack direction="block" gap="large">
-        {isEditing || step === 2 ? (
-          <s-stack direction="inline" justifyContent="end" gap="small-100">
-            <s-button onClick={onCancel}>Cancel</s-button>
-            <s-button
-              variant="primary"
-              disabled={saving || !title.trim() || !type || !hasValidQuestion}
-              onClick={handleSave}
-            >
-              {saving ? "Saving..." : "Save Quiz"}
-            </s-button>
-          </s-stack>
-        ) : null}
+    <Card padding="500">
+      <BlockStack gap="400">
+        <Text variant="headingMd" as="h2" fontWeight="semibold">
+          {isEditing ? `Edit Quiz: ${initialQuiz.title}` : "Create New Quiz"}
+        </Text>
+        <s-stack direction="block" gap="large">
         {isEditing || step === 1 ? (
           <>
             <s-grid gridTemplateColumns={isMobile ? "1fr" : "2fr 1fr"} gap="base">
@@ -368,16 +369,18 @@ export default function QuizForm({
             {type ? (() => {
               const guidance = getQuizTypeGuidance(type, catalogSuggestions);
               return (
-                <s-banner tone={guidance.tone}>
-                  <s-stack direction="block" gap="small-100">
-                    <s-text>{guidance.message}</s-text>
+                <Banner tone={guidance.tone}>
+                  <BlockStack gap="200">
+                    <Text variant="bodyMd">{guidance.message}</Text>
                     {onOpenCatalog ? (
-                      <s-box>
-                        <s-button onClick={onOpenCatalog}>Open Catalog &amp; Sync</s-button>
-                      </s-box>
+                      <Box>
+                        <Button size="slim" variant="secondary" onClick={onOpenCatalog}>
+                          Open Catalog &amp; Sync
+                        </Button>
+                      </Box>
                     ) : null}
-                  </s-stack>
-                </s-banner>
+                  </BlockStack>
+                </Banner>
               );
             })() : null}
 
@@ -711,19 +714,21 @@ export default function QuizForm({
               </s-banner>
             ) : null}
 
-            <s-stack direction="inline" gap="base">
-              <s-button
+            <InlineStack align="end" gap="200">
+              <Button onClick={onCancel}>Cancel</Button>
+              <Button
                 variant="primary"
+                loading={saving}
                 disabled={saving || !title.trim() || !type || !hasValidQuestion}
                 onClick={handleSave}
               >
                 {saving ? "Saving..." : "Save Quiz"}
-              </s-button>
-              <s-button onClick={onCancel}>Cancel</s-button>
-            </s-stack>
+              </Button>
+            </InlineStack>
           </>
         )}
-      </s-stack>
-    </s-section>
+        </s-stack>
+      </BlockStack>
+    </Card>
   );
 }
