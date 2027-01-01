@@ -104,7 +104,7 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
   }
 
   return (
-    <s-stack direction="block" gap="base">
+    <BlockStack gap="500">
       <InlineGrid columns={{ xs: 1, sm: 2, md: 5 }} gap="300">
         <Card padding="300">
           <BlockStack gap="150">
@@ -199,7 +199,7 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
           </s-box>
         ) : (
           <Card padding="400">
-            <BlockStack gap="300">
+            <BlockStack gap="400">
               <InlineStack align="space-between" blockAlign="center" gap="300" wrap>
                 <Tabs
                   tabs={SOURCE_FILTERS.map((f) => ({ id: f.key, content: f.label }))}
@@ -333,9 +333,11 @@ export default function LandingPageList({ landingPages, shop, onEdit, onDelete, 
         )}
       </s-section>
 
-      <s-text tone="subdued" alignment="center">
-        Paste a page&apos;s ad URL as the destination URL in your Facebook, Instagram or Google ad.
-      </s-text>
-    </s-stack>
+      <Box paddingBlockStart="100">
+        <Text variant="bodySm" tone="subdued">
+          Paste a page&apos;s ad URL as the destination URL in your Facebook, Instagram or Google ad.
+        </Text>
+      </Box>
+    </BlockStack>
   );
 }

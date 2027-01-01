@@ -1,4 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  Badge,
+  Banner,
+  BlockStack,
+  Box,
+  Button,
+  Card,
+  Icon,
+  IndexTable,
+  InlineGrid,
+  InlineStack,
+  Page,
+  Select,
+  Tabs,
+  Text,
+  TextField,
+} from "@shopify/polaris";
+import {
+  ArrowLeftIcon,
+  CartIcon,
+  CashDollarIcon,
+  ChartVerticalIcon,
+  CheckCircleIcon,
+  OrderIcon,
+  PlayIcon,
+  RefreshIcon,
+} from "@shopify/polaris-icons";
 import { BarChart, DonutChart, LineChart } from "@shopify/polaris-viz";
 import StatusBanner from "../components/Common/StatusBanner";
 import PageActionButtons from "../components/Common/PageActionButtons";
@@ -175,174 +202,248 @@ export default function Analytics({ api, onNavigate }) {
   );
 
   return (
-    <s-page heading="Analytics" subtitle="Track quiz engagement, customer preferences, and attributed sales.">
-      <s-box paddingBlockEnd="base">
-        <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-          <s-stack direction="inline" alignItems="center" gap="small">
-            <s-button
-              variant="tertiary"
-              icon="arrow-left"
-              accessibilityLabel="Back to Dashboard"
-              onClick={() => onNavigate?.("/app")}
-            />
-            <s-stack direction="block" gap="small-100">
-              <s-heading>Analytics</s-heading>
-              <s-text tone="subdued">Track quiz engagement, customer preferences, and attributed sales.</s-text>
-            </s-stack>
-          </s-stack>
-          <s-stack direction="inline" gap="small">
-            <s-button variant="secondary" href={exportHref} target="_blank">
-              Export CSV
-            </s-button>
-            <s-button variant="primary" icon="refresh" loading={loading} onClick={loadAnalytics}>
-              Refresh
-            </s-button>
-          </s-stack>
-        </s-stack>
-      </s-box>
-      <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
-
-      <s-stack direction="block" gap="large">
-
-        <s-stack direction="inline" justifyContent="end" alignItems="end" gap="base">
-          {days === "custom" ? (
-            <s-stack direction="inline" gap="small-100" alignItems="end">
-              <s-text-field
-                type="date"
-                label="From"
-                value={startDate}
-                onChange={(e) => setStartDate(e.currentTarget.value)}
+    <Page>
+      <BlockStack gap="500">
+        <Box paddingBlockEnd="200">
+          <InlineStack align="space-between" blockAlign="center" gap="400" wrap>
+            <InlineStack gap="300" blockAlign="center">
+              <Button
+                variant="tertiary"
+                icon={ArrowLeftIcon}
+                accessibilityLabel="Back to Dashboard"
+                onClick={() => onNavigate?.("/app")}
               />
-              <s-text-field
-                type="date"
-                label="To"
-                value={endDate}
-                onChange={(e) => setEndDate(e.currentTarget.value)}
-              />
-            </s-stack>
-          ) : null}
-          <s-select
-            label="Date range"
-            value={days}
-            onChange={(e) => setDays(e.currentTarget.value)}
-          >
-            <s-option value="today">Today</s-option>
-            <s-option value="7">Last 7 days</s-option>
-            <s-option value="30">Last 30 days</s-option>
-            <s-option value="custom">Custom</s-option>
-            <s-option value="all">All time</s-option>
-          </s-select>
-        </s-stack>
+              <BlockStack gap="100">
+                <Text variant="headingXl" as="h1" fontWeight="bold">
+                  Analytics
+                </Text>
+                <Text variant="bodyMd" tone="subdued">
+                  Track quiz engagement, customer preferences, and attributed sales.
+                </Text>
+              </BlockStack>
+            </InlineStack>
+            <InlineStack gap="200" blockAlign="center">
+              <Button variant="secondary" url={exportHref} external>
+                Export CSV
+              </Button>
+              <Button
+                variant="secondary"
+                icon={RefreshIcon}
+                loading={loading}
+                onClick={loadAnalytics}
+              >
+                Refresh
+              </Button>
+            </InlineStack>
+          </InlineStack>
+        </Box>
+
+        <StatusBanner tone="critical" message={error} onDismiss={() => setError("")} />
 
         {loading && !data ? (
-          <s-section heading="Loading Analytics">
-            <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-              <s-text tone="subdued">Calculating conversion metrics...</s-text>
-            </s-box>
-          </s-section>
+          <Card padding="400">
+            <BlockStack gap="200">
+              <Text variant="headingMd" as="h2" fontWeight="semibold">
+                Loading Analytics
+              </Text>
+              <Text variant="bodyMd" tone="subdued">
+                Calculating conversion metrics...
+              </Text>
+            </BlockStack>
+          </Card>
         ) : (
           <>
-            <s-section heading="Key Metrics">
-              <s-stack direction="block" gap="small-100">
-                <s-text tone="subdued">Overview of quiz traffic, completions, and attributed orders.</s-text>
-                <s-grid gridTemplateColumns={isMobile ? "1fr" : "repeat(3, 1fr)"} gap="base">
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-stack direction="block" gap="small-100">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold" tone="subdued">Quiz Starts</s-text>
-                        <s-icon type="play" tone="subdued" />
-                      </s-stack>
-                      <s-heading fontSize="large">{kpis.quizStarts || 0}</s-heading>
-                      <s-text tone="subdued">Visitors who started a quiz</s-text>
-                    </s-stack>
-                  </s-box>
+            <BlockStack gap="400">
+              <InlineStack align="end" gap="300" blockAlign="end" wrap>
+                {days === "custom" ? (
+                  <InlineStack gap="200" blockAlign="end">
+                    <TextField
+                      type="date"
+                      label="From"
+                      autoComplete="off"
+                      value={startDate}
+                      onChange={setStartDate}
+                    />
+                    <TextField
+                      type="date"
+                      label="To"
+                      autoComplete="off"
+                      value={endDate}
+                      onChange={setEndDate}
+                    />
+                  </InlineStack>
+                ) : null}
+                <Box minWidth="180px">
+                  <Select
+                    label="Date range"
+                    options={[
+                      { label: "Today", value: "today" },
+                      { label: "Last 7 days", value: "7" },
+                      { label: "Last 30 days", value: "30" },
+                      { label: "Custom", value: "custom" },
+                      { label: "All time", value: "all" },
+                    ]}
+                    value={days}
+                    onChange={setDays}
+                  />
+                </Box>
+              </InlineStack>
 
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-stack direction="block" gap="small-100">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold" tone="subdued">Completion Rate</s-text>
-                        <s-icon type="check-circle" tone="subdued" />
-                      </s-stack>
-                      <s-heading fontSize="large">{kpis.completionRate || 0}%</s-heading>
-                      <s-text tone="subdued">Visitors who finished the quiz ({kpis.quizCompletions || 0})</s-text>
-                    </s-stack>
-                  </s-box>
+              <BlockStack gap="100">
+                <Text variant="headingMd" as="h2" fontWeight="semibold">
+                  Key Metrics
+                </Text>
+                <Text variant="bodySm" tone="subdued">
+                  Overview of quiz traffic, completions, and attributed orders.
+                </Text>
+              </BlockStack>
 
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-stack direction="block" gap="small-100">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold" tone="subdued">Add to Carts</s-text>
-                        <s-icon type="cart" tone="subdued" />
-                      </s-stack>
-                      <s-heading fontSize="large">{kpis.addToCarts || 0}</s-heading>
-                      <s-text tone="subdued">Recommended items added to cart</s-text>
-                    </s-stack>
-                  </s-box>
+              <InlineGrid columns={{ xs: 1, sm: 2, md: 3 }} gap="400">
+                <Card padding="400">
+                  <BlockStack gap="200">
+                    <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <Box padding="150" borderRadius="200" background="bg-surface-secondary">
+                        <Icon source={PlayIcon} tone="info" />
+                      </Box>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        Quiz Starts
+                      </Text>
+                    </InlineStack>
+                    <Text variant="headingLg" as="p" fontWeight="bold">
+                      {kpis.quizStarts || 0}
+                    </Text>
+                    <Text variant="bodySm" tone="subdued">
+                      Visitors who started a quiz
+                    </Text>
+                  </BlockStack>
+                </Card>
 
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-stack direction="block" gap="small-100">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold" tone="subdued">Orders</s-text>
-                        <s-icon type="order" tone="subdued" />
-                      </s-stack>
-                      <s-heading fontSize="large">{kpis.attributedOrders || 0}</s-heading>
-                      <s-text tone="subdued">Paid orders from quiz sessions</s-text>
-                    </s-stack>
-                  </s-box>
+                <Card padding="400">
+                  <BlockStack gap="200">
+                    <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <Box padding="150" borderRadius="200" background="bg-surface-secondary">
+                        <Icon source={CheckCircleIcon} tone="success" />
+                      </Box>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        Quiz Completion Rate
+                      </Text>
+                    </InlineStack>
+                    <Text variant="headingLg" as="p" fontWeight="bold">
+                      {kpis.completionRate || 0}%
+                    </Text>
+                    <Text variant="bodySm" tone="subdued">
+                      Visitors who finished the quiz ({kpis.quizCompletions || 0})
+                    </Text>
+                  </BlockStack>
+                </Card>
 
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-stack direction="block" gap="small-100">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold" tone="subdued">Revenue</s-text>
-                        <s-icon type="cash-dollar" tone="subdued" />
-                      </s-stack>
-                      <s-heading fontSize="large">{formatMoney(kpis.attributedRevenue || 0, currency)}</s-heading>
-                      <s-text tone="subdued">Verified sales from quiz traffic</s-text>
-                    </s-stack>
-                  </s-box>
+                <Card padding="400">
+                  <BlockStack gap="200">
+                    <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <Box padding="150" borderRadius="200" background="bg-surface-secondary">
+                        <Icon source={CartIcon} tone="info" />
+                      </Box>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        Add to Carts
+                      </Text>
+                    </InlineStack>
+                    <Text variant="headingLg" as="p" fontWeight="bold">
+                      {kpis.addToCarts || 0}
+                    </Text>
+                    <Text variant="bodySm" tone="subdued">
+                      Recommended items added to cart
+                    </Text>
+                  </BlockStack>
+                </Card>
 
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-stack direction="block" gap="small-100">
-                      <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                        <s-text fontWeight="semibold" tone="subdued">Conversion Rate</s-text>
-                        <s-icon type="chart-vertical-filled" tone="subdued" />
-                      </s-stack>
-                      <s-heading fontSize="large">{kpis.conversionRate || 0}%</s-heading>
-                      <s-text tone="subdued">Share of quiz starts that bought</s-text>
-                    </s-stack>
-                  </s-box>
-                </s-grid>
-              </s-stack>
-            </s-section>
+                <Card padding="400">
+                  <BlockStack gap="200">
+                    <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <Box padding="150" borderRadius="200" background="bg-surface-secondary">
+                        <Icon source={OrderIcon} tone="attention" />
+                      </Box>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        Orders
+                      </Text>
+                    </InlineStack>
+                    <Text variant="headingLg" as="p" fontWeight="bold">
+                      {kpis.attributedOrders || 0}
+                    </Text>
+                    <Text variant="bodySm" tone="subdued">
+                      Paid orders from quiz sessions
+                    </Text>
+                  </BlockStack>
+                </Card>
 
-            <s-section heading="Conversion Funnel">
-              <s-stack direction="block" gap="base">
-                <s-banner tone="info">{funnelTakeaway}</s-banner>
-                <s-stack direction="block" gap="base">
-                  {funnelSteps.map((step, idx) => {
-                    const progressTone =
-                      idx === 0 ? "info" : step.dropOff >= 30 ? "critical" : step.dropOff >= 10 ? "warning" : "success";
-                    return (
-                      <s-stack key={step.stepNum} direction="block" gap="small-100">
-                        <s-stack direction="inline" justifyContent="space-between" alignItems="center">
-                          <s-text fontWeight="semibold">{step.stepNum}. {step.label}</s-text>
-                          <s-stack direction="inline" gap="small-100" alignItems="center">
-                            <s-text fontWeight="semibold">{step.val}</s-text>
-                            <s-badge tone={step.badgeTone}>{step.pctOfStart}%</s-badge>
-                          </s-stack>
-                        </s-stack>
-                        <s-progress
-                          accessibilityLabel={step.label}
-                          value={step.pctOfStart}
-                          max={100}
-                          tone={progressTone}
-                        />
-                      </s-stack>
-                    );
-                  })}
-                </s-stack>
-              </s-stack>
-            </s-section>
+                <Card padding="400">
+                  <BlockStack gap="200">
+                    <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <Box padding="150" borderRadius="200" background="bg-surface-secondary">
+                        <Icon source={CashDollarIcon} tone="success" />
+                      </Box>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        Revenue
+                      </Text>
+                    </InlineStack>
+                    <Text variant="headingLg" as="p" fontWeight="bold">
+                      {formatMoney(kpis.attributedRevenue || 0, currency)}
+                    </Text>
+                    <Text variant="bodySm" tone="subdued">
+                      Verified sales from quiz traffic
+                    </Text>
+                  </BlockStack>
+                </Card>
+
+                <Card padding="400">
+                  <BlockStack gap="200">
+                    <InlineStack gap="200" blockAlign="center" wrap={false}>
+                      <Box padding="150" borderRadius="200" background="bg-surface-secondary">
+                        <Icon source={ChartVerticalIcon} tone="info" />
+                      </Box>
+                      <Text variant="bodyMd" fontWeight="semibold">
+                        Purchase Conversion Rate
+                      </Text>
+                    </InlineStack>
+                    <Text variant="headingLg" as="p" fontWeight="bold">
+                      {kpis.conversionRate || 0}%
+                    </Text>
+                    <Text variant="bodySm" tone="subdued">
+                      Share of quiz starts that bought
+                    </Text>
+                  </BlockStack>
+                </Card>
+              </InlineGrid>
+            </BlockStack>
+
+            <BlockStack gap="300">
+              <Text variant="headingMd" as="h2" fontWeight="semibold">
+                Conversion Funnel
+              </Text>
+              <Card padding="400">
+                <BlockStack gap="300">
+                  <Banner tone="info">{funnelTakeaway}</Banner>
+                  <Box minHeight="220px">
+                    <BarChart
+                      showLegend={false}
+                      data={[
+                        {
+                          name: "Visitors",
+                          data: funnelSteps.map((s) => ({
+                            key: s.label,
+                            value: Number(s.val || 0),
+                          })),
+                        },
+                      ]}
+                    />
+                  </Box>
+                  {biggestDropStep && biggestDropStep.dropOff > 0 ? (
+                    <Text variant="bodySm" tone="subdued">
+                      Drop-off: {biggestDropStep.label} ({biggestDropStep.val} of {firstStepVal}, {biggestDropStep.pctOfStart}%)
+                    </Text>
+                  ) : null}
+                </BlockStack>
+              </Card>
+            </BlockStack>
 
             <s-section heading="Customer Preferences">
               <s-stack direction="block" gap="base">
@@ -355,7 +456,7 @@ export default function Analytics({ api, onNavigate }) {
                   <>
                     <s-grid gridTemplateColumns={isMobile ? "1fr" : "1fr 1fr"} gap="base" alignItems="center">
                       <s-box blockSize="260px">
-                        <DonutChart data={preferenceDonutData} legendPosition="bottom" isAnimated />
+                        <DonutChart data={preferenceDonutData} showLegend={false} />
                       </s-box>
                       <s-stack direction="block" gap="small-100">
                         {topPreferences.map((pref) => {
@@ -377,7 +478,7 @@ export default function Analytics({ api, onNavigate }) {
                         })}
                       </s-stack>
                     </s-grid>
-                    <s-text tone="subdued">{prefTakeaway}</s-text>
+                    <Text variant="bodySm" tone="subdued">{prefTakeaway}</Text>
                   </>
                 )}
               </s-stack>
@@ -456,74 +557,20 @@ export default function Analytics({ api, onNavigate }) {
               </s-stack>
             </s-section>
 
-            <s-section heading="Quiz Question Drop-Off">
-              <s-stack direction="block" gap="base">
-                <s-stack direction="inline" justifyContent="space-between" alignItems="center" gap="base">
-                  <s-text tone="subdued">Questions where visitors most often leave before finishing.</s-text>
-                  {groupedQuestions.length > 1 ? (
-                    <s-select
-                      label="Filter by quiz"
-                      value={selectedDropOffQuiz}
-                      onChange={(e) => setSelectedDropOffQuiz(e.currentTarget.value)}
-                    >
-                      <s-option value="all">All quizzes</s-option>
-                      {groupedQuestions.map(([quizTitle]) => (
-                        <s-option key={quizTitle} value={quizTitle}>{quizTitle}</s-option>
-                      ))}
-                    </s-select>
-                  ) : null}
-                </s-stack>
-                {!groupedQuestions.length ? (
-                  <s-box padding="base" borderWidth="base" borderRadius="base" background="subdued">
-                    <s-text tone="subdued">No question-level drop-off data recorded yet.</s-text>
-                  </s-box>
-                ) : (
-                  <s-table>
-                    <s-table-header-row>
-                      <s-table-header listSlot="primary">Question</s-table-header>
-                      <s-table-header>Quiz</s-table-header>
-                      <s-table-header>Reached</s-table-header>
-                      <s-table-header>Drop-Off</s-table-header>
-                    </s-table-header-row>
-                    <s-table-body>
-                      {groupedQuestions
-                        .filter(([quizTitle]) => selectedDropOffQuiz === "all" || quizTitle === selectedDropOffQuiz)
-                        .flatMap(([quizTitle, questions]) =>
-                          questions.map((q) => (
-                            <s-table-row key={`${q.quizId}_${q.questionId}`}>
-                              <s-table-cell>
-                                <s-text fontWeight="semibold">{q.questionText || q.questionId}</s-text>
-                              </s-table-cell>
-                              <s-table-cell><s-badge tone="info">{quizTitle}</s-badge></s-table-cell>
-                              <s-table-cell>{q.reached || 0}</s-table-cell>
-                              <s-table-cell>
-                                <s-badge tone={Number(q.dropOffRate || 0) >= 30 ? "critical" : Number(q.dropOffRate || 0) >= 10 ? "warning" : "success"}>
-                                  {q.dropOffRate || 0}%
-                                </s-badge>
-                              </s-table-cell>
-                            </s-table-row>
-                          ))
-                        )}
-                    </s-table-body>
-                  </s-table>
-                )}
-              </s-stack>
-            </s-section>
-
             <s-section heading="Revenue Attribution">
               <s-stack direction="block" gap="base">
                 <s-text tone="subdued">Compare sales by campaign, quiz, or product.</s-text>
-                <s-stack direction="inline" gap="small-100">
-                  <s-button variant={revTab === "campaign" ? "primary" : "secondary"} onClick={() => setRevTab("campaign")}>
-                    By Campaign
-                  </s-button>
-                  <s-button variant={revTab === "quiz" ? "primary" : "secondary"} onClick={() => setRevTab("quiz")}>
-                    By Quiz
-                  </s-button>
-                  <s-button variant={revTab === "product" ? "primary" : "secondary"} onClick={() => setRevTab("product")}>
-                    By Product
-                  </s-button>
-                </s-stack>
+                <Tabs
+                  tabs={[
+                    { id: "campaign", content: "By Campaign" },
+                    { id: "quiz", content: "By Quiz" },
+                    { id: "product", content: "By Product" },
+                  ]}
+                  selected={["campaign", "quiz", "product"].indexOf(revTab)}
+                  onSelect={(idx) =>
+                    setRevTab(["campaign", "quiz", "product"][idx] || "campaign")
+                  }
+                />
 
                 {revTab === "campaign" ? (
                   !revenueByCampaign.length ? (
@@ -611,7 +658,7 @@ export default function Analytics({ api, onNavigate }) {
 
           </>
         )}
-      </s-stack>
-    </s-page>
+      </BlockStack>
+    </Page>
   );
 }
